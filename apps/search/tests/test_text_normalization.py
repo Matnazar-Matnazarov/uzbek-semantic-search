@@ -53,3 +53,43 @@ def test_prepare_for_embedding_transliterates_only_uzbek_cyrillic():
     assert prepare_for_embedding("Иш ҳақи\nқандай") == "Ish haqi qanday"
     assert prepare_for_embedding("заработная плата") == "заработная плата"
     assert prepare_for_embedding("Иш ҳақи", transliterate=False) == "Иш ҳақи"
+
+
+@pytest.mark.parametrize(
+    ("broken", "fixed"),
+    [
+        ("måhnat unumdorligi", "mehnat unumdorligi"),
+        ("shaіobchalari", "shahobchalari"),
+        ("ovšatlanish", "ovqatlanish"),
+        ("ªanday", "Qanday"),
+        ("invеstitsiyalar", "investitsiyalar"),  # Cyrillic "е" inside a Latin word
+    ],
+)
+def test_legacy_font_glyphs_in_latin_words_are_repaired(broken, fixed):
+    assert normalize_unicode(broken) == fixed
+
+
+def test_real_cyrillic_words_are_not_touched_by_glyph_repair():
+    assert normalize_unicode("Ўзбекистон иқтисодиёти") == "Ўзбекистон иқтисодиёти"
+    assert normalize_unicode("заработная плата") == "заработная плата"
+
+
+def test_garbled_text_detection():
+    from apps.search.services.text_normalization import looks_garbled
+
+    assert looks_garbled("аааааааааа аааааааааа ааааа ааааааааааа аааа аааа ааааа ааааааа")
+    assert looks_garbled("х х Р мин х R 3) а а у )2 l l )1 мах 1 0 х х 1 x n у")
+    assert not looks_garbled(
+        "Xodimning oylik ish haqi ishlagan vaqti va tarif stavkasi asosida aniqlanadi."
+    )
+
+
+def test_private_use_symbol_glyphs_are_removed():
+    assert normalize_unicode("a  b") == "a  b"
+
+
+def test_single_repeated_letter_block_is_garbled():
+    from apps.search.services.text_normalization import looks_garbled
+
+    assert looks_garbled("ааааааааааа")
+    assert not looks_garbled("Jadval")

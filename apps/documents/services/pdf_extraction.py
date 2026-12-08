@@ -10,7 +10,11 @@ from pathlib import Path
 
 import pymupdf
 
-from apps.search.services.text_normalization import collapse_whitespace, normalize_unicode
+from apps.search.services.text_normalization import (
+    collapse_whitespace,
+    looks_garbled,
+    normalize_unicode,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +102,7 @@ def _page_blocks(page: pymupdf.Page) -> list[str]:
         # Lines inside one block belong to the same paragraph.
         text = normalize_unicode(block[4]).replace("\n", " ")
         text = collapse_whitespace(_LEADER_RE.sub(" ", text))
-        if not text or _PAGE_NUMBER_RE.match(text):
+        if not text or _PAGE_NUMBER_RE.match(text) or looks_garbled(text):
             continue
         blocks.append(text)
     return blocks
@@ -134,8 +138,12 @@ def extract_pages(source: str | Path | bytes) -> ExtractionResult:
             for position, block in enumerate(blocks)
             if not (_is_edge(position, last) and _furniture_key(block) in furniture)
         ]
+        page_text = "\n\n".join(kept)
+        if looks_garbled(page_text):
+            # A page whose font has no Unicode mapping yields noise, not text.
+            page_text = ""
         result.pages.append(
-            PageText(page_number=page_number, text="\n\n".join(kept), has_images=has_images)
+            PageText(page_number=page_number, text=page_text, has_images=has_images)
         )
 
     if not result.text_pages:

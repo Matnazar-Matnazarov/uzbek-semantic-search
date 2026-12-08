@@ -25,8 +25,8 @@ _APOSTROPHES = str.maketrans(
 
 # Horizontal whitespace including NBSP, the U+2000..U+200B block, narrow NBSP and ideographic space.
 _WHITESPACE_RE = re.compile(r"[ \t\u00a0\u2000-\u200b\u202f\u205f\u3000]+")
-# Control characters, BOM and soft hyphen.
-_CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ufeff\u00ad]")
+# Control characters, BOM, soft hyphen and Private Use Area glyphs (symbol fonts).
+_CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ufeff\u00ad\ue000-\uf8ff]")
 
 # Letters that exist in Uzbek Cyrillic but not in Russian.
 _UZBEK_ONLY_CYRILLIC = set("ўқғҳЎҚҒҲ")
@@ -42,11 +42,61 @@ _CYRILLIC_TO_LATIN: dict[str, str] = {
 }  # fmt: skip
 
 
+# Glyphs that legacy (pre-Unicode) Uzbek fonts and careless typing put inside Latin words.
+# Observed in real PDFs: "måhnat" (mehnat), "shaіobcha" (shahobcha), "chišarish" (chiqarish),
+# "ªanday" (Qanday) and Cyrillic look-alikes such as "invеstitsiya" with a Cyrillic "е".
+_LEGACY_LATIN_GLYPHS = str.maketrans(
+    {
+        "\u00e5": "e",  # å
+        "\u0456": "h",  # Cyrillic і used for h
+        "\u0161": "q",  # š
+        "\u00aa": "Q",  # ª
+        "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p", "\u0441": "c",
+        "\u0445": "x", "\u0443": "y", "\u0410": "A", "\u0415": "E", "\u041e": "O",
+        "\u0420": "P", "\u0421": "C", "\u0425": "X", "\u041c": "M", "\u0422": "T",
+        "\u041a": "K", "\u0412": "B", "\u041d": "H",
+    }
+)  # fmt: skip
+_WORD_RE = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)*")
+
+
+def _repair_word(match: re.Match[str]) -> str:
+    word = match.group(0)
+    ascii_letters = sum(1 for char in word if char.isascii() and char.isalpha())
+    if ascii_letters == 0 or ascii_letters == len(word.replace("'", "")):
+        return word
+    # Only words that are mostly Latin are repaired; real Cyrillic words stay intact.
+    if ascii_letters * 2 < len(word):
+        return word
+    return word.translate(_LEGACY_LATIN_GLYPHS)
+
+
+def repair_mixed_script(text: str) -> str:
+    """Fix Latin words that contain legacy-font or Cyrillic look-alike characters."""
+    return _WORD_RE.sub(_repair_word, text)
+
+
+def looks_garbled(text: str) -> bool:
+    """Heuristic for text extracted from fonts without a Unicode mapping.
+
+    Typical symptoms: words made of one or two repeated letters ("аааааа аааа") or
+    long runs of single-character tokens produced by formulas.
+    """
+    words = re.findall(r"[^\W\d_]{4,}", text)
+    repetitive = sum(1 for word in words if len(set(word.lower())) <= 2)
+    if words and repetitive / len(words) > 0.5 and (len(words) >= 3 or repetitive == len(words)):
+        return True
+    tokens = text.split()
+    single = sum(1 for token in tokens if len(token) == 1)
+    return len(tokens) >= 8 and single / len(tokens) > 0.45
+
+
 def normalize_unicode(text: str) -> str:
     """NFC-normalise, unify apostrophes, drop control characters and soft hyphens."""
     text = unicodedata.normalize("NFC", text)
     text = text.translate(_APOSTROPHES)
-    return _CONTROL_RE.sub("", text)
+    text = _CONTROL_RE.sub("", text)
+    return repair_mixed_script(text)
 
 
 def collapse_whitespace(text: str) -> str:
