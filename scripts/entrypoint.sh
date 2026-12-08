@@ -44,7 +44,9 @@ case "$command" in
         ;;
     worker)
         wait_for_database
-        exec python manage.py run_indexer
+        # One process, one document at a time (see apps/documents/tasks.py).
+        exec celery -A config worker --pool=solo --concurrency=1 --loglevel="${LOG_LEVEL:-INFO}" \
+            --without-gossip --without-mingle
         ;;
     test)
         wait_for_database

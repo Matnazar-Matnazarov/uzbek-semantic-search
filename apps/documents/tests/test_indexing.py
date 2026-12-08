@@ -2,7 +2,7 @@ import pytest
 
 from apps.documents.models import Document, DocumentChunk
 from apps.documents.services.indexing import (
-    claim_next_document,
+    claim_document,
     index_document,
     requeue_interrupted_documents,
     requeue_outdated_documents,
@@ -99,20 +99,20 @@ def test_status_transitions_through_processing_states(make_upload, fake_embedder
         return original(texts, progress)
 
     monkeypatch.setattr(fake_embedder, "embed_passages", spy)
-    claimed = claim_next_document()
-    assert claimed.pk == document.pk
-    assert claimed.status == Document.Status.EXTRACTING
-    result = index_document(claimed.pk, fake_embedder)
+    assert claim_document(document.pk) is True
+    assert Document.objects.get(pk=document.pk).status == Document.Status.EXTRACTING
+    result = index_document(document.pk, fake_embedder)
     assert seen == [Document.Status.INDEXING]
     assert result.status == Document.Status.READY
 
 
-def test_claim_takes_oldest_pending_document_once(make_upload):
-    first = create_document(make_upload("a.pdf", pages=["Birinchi hujjat matni."]))
-    second = create_document(make_upload("b.pdf", pages=["Ikkinchi hujjat matni."]))
-    assert claim_next_document().pk == first.pk
-    assert claim_next_document().pk == second.pk
-    assert claim_next_document() is None
+def test_document_can_be_claimed_only_once(make_upload, fake_embedder):
+    document = create_document(make_upload(pages=["Birinchi hujjat matni."]))
+    assert claim_document(document.pk) is True
+    assert claim_document(document.pk) is False  # duplicate message
+    index_document(document.pk, fake_embedder)
+    assert claim_document(document.pk) is False  # ready, not pending
+    assert claim_document(10**9) is False  # deleted
 
 
 def test_sentence_vectors_are_stored_for_highlighting(make_upload, fake_embedder):
@@ -145,17 +145,3 @@ def test_interrupted_documents_are_requeued(make_upload):
     document.refresh_from_db()
     assert document.status == Document.Status.PENDING
     assert document.progress == 0
-
-
-def test_run_indexer_once_processes_queue(make_upload, fake_embedder, monkeypatch):
-    from django.core.management import call_command
-
-    # close_old_connections() would close the test transaction's connection.
-    monkeypatch.setattr(
-        "apps.documents.management.commands.run_indexer.close_old_connections", lambda: None
-    )
-
-    document = create_document(make_upload(pages=[PAGE_1]))
-    call_command("run_indexer", "--once")
-    document.refresh_from_db()
-    assert document.status == Document.Status.READY

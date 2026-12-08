@@ -12,6 +12,7 @@ from django.core.files.uploadedfile import UploadedFile
 from django.db import IntegrityError, transaction
 
 from apps.documents.models import Document
+from apps.documents.services.indexing_queue import enqueue_indexing
 from apps.documents.services.pdf_extraction import PdfExtractionError, count_pages
 
 logger = logging.getLogger(__name__)
@@ -126,6 +127,7 @@ def create_document(uploaded: UploadedFile) -> Document:
     try:
         with transaction.atomic():
             document.save()
+            enqueue_indexing(document.pk)
     except IntegrityError as exc:
         document.file.delete(save=False)
         concurrent = Document.objects.filter(sha256=sha256).first()

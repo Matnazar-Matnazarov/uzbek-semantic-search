@@ -36,16 +36,6 @@ def env_int(name: str, default: int) -> int:
         raise ImproperlyConfigured(f"{name} must be an integer, got {value!r}") from exc
 
 
-def env_float(name: str, default: float) -> float:
-    value = os.environ.get(name)
-    if value is None or value.strip() == "":
-        return default
-    try:
-        return float(value)
-    except ValueError as exc:
-        raise ImproperlyConfigured(f"{name} must be a number, got {value!r}") from exc
-
-
 def env_list(name: str, default: str = "") -> list[str]:
     return [item.strip() for item in env_str(name, default).split(",") if item.strip()]
 
@@ -200,7 +190,31 @@ SEARCH_HIGHLIGHT_SENTENCES = env_bool("SEARCH_HIGHLIGHT_SENTENCES", default=True
 # Uzbek Cyrillic text is transliterated to Latin before embedding (see docs).
 TRANSLITERATE_CYRILLIC = env_bool("TRANSLITERATE_CYRILLIC", default=True)
 
-INDEXER_POLL_INTERVAL = env_float("INDEXER_POLL_INTERVAL", 2.0)
+# --- Background indexing (Celery + Redis) ----------------------------------
+# Redis carries the "index document N" messages; the indexing state itself lives
+# in the Document row, so no result backend is needed.
+
+CELERY_BROKER_URL = env_str("CELERY_BROKER_URL", "redis://localhost:6379/0")
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TASK_SERIALIZER = "json"
+CELERY_ACCEPT_CONTENT = ["json"]
+# A message is acknowledged only after the task finished: if the worker dies in the
+# middle of a document, Redis gives the message to the next worker.
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+# One document at a time per worker: indexing is CPU-bound and the model uses all cores.
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+# Unacknowledged messages return to the queue after this time. It must be longer than
+# indexing the largest document takes (1000 pages: ~10 minutes on a laptop CPU).
+CELERY_BROKER_TRANSPORT_OPTIONS = {
+    "visibility_timeout": env_int("CELERY_VISIBILITY_TIMEOUT", 3 * 60 * 60)
+}
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+# If Redis drops while a document is being indexed, finish it: the redelivered message
+# is skipped because the document is no longer pending.
+CELERY_WORKER_CANCEL_LONG_RUNNING_TASKS_ON_CONNECTION_LOSS = False
+CELERY_WORKER_HIJACK_ROOT_LOGGER = False  # keep Django's LOGGING format
+CELERY_WORKER_SEND_TASK_EVENTS = False
 
 # --- Security ---------------------------------------------------------------
 

@@ -1,9 +1,9 @@
 """Indexing pipeline: PDF -> page texts -> chunks -> embeddings -> pgvector.
 
-The pipeline is executed by the ``run_indexer`` worker process (see
-``management/commands/run_indexer.py``). The database row is the job queue:
-a document in the ``pending`` state is claimed with ``SELECT ... FOR UPDATE
-SKIP LOCKED``, so two workers can never process the same document.
+The pipeline runs in the Celery worker (``apps/documents/tasks.py``). Redis only
+carries "index document N" messages; the document row is the source of truth. A
+task first claims its document with a conditional UPDATE (pending -> extracting),
+so a duplicated or stale message can never index the same document twice.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.documents.models import Document, DocumentChunk
+from apps.documents.services.indexing_queue import enqueue_indexing
 from apps.documents.services.pdf_extraction import PdfExtractionError, extract_pages
 from apps.search.services.chunking import TextChunker
 from apps.search.services.embedding import EmbeddingService, get_embedding_service
@@ -40,38 +41,26 @@ def _update(document_id: int, **fields: Any) -> None:
         raise DocumentDeletedError(document_id)
 
 
-def claim_next_document() -> Document | None:
-    """Atomically take the oldest pending document and mark it as being extracted."""
-    with transaction.atomic():
-        document = (
-            Document.objects.select_for_update(skip_locked=True)
-            .filter(status=Document.Status.PENDING)
-            .order_by("created_at", "pk")
-            .first()
-        )
-        if document is None:
-            return None
-        document.status = Document.Status.EXTRACTING
-        document.progress = 0
-        document.error_message = ""
-        document.processing_started_at = timezone.now()
-        document.save(
-            update_fields=[
-                "status",
-                "progress",
-                "error_message",
-                "processing_started_at",
-                "updated_at",
-            ]
-        )
-    return document
+def claim_document(document_id: int) -> bool:
+    """Atomically move a pending document to "extracting". False if it is not pending.
+
+    Only one of several messages for the same document can win this UPDATE.
+    """
+    claimed = Document.objects.filter(pk=document_id, status=Document.Status.PENDING).update(
+        status=Document.Status.EXTRACTING,
+        progress=0,
+        error_message="",
+        processing_started_at=timezone.now(),
+        updated_at=timezone.now(),
+    )
+    return claimed == 1
 
 
 def requeue_interrupted_documents() -> int:
-    """Return documents left half-processed by a crashed worker to the queue.
+    """Return documents left half-processed by a crashed worker to "pending".
 
-    Called once when the (single) worker starts, so nothing else can be
-    processing these documents at that moment.
+    Called once when the worker starts. The deployment runs a single worker process
+    (see docker-compose.yml), so nothing else can be processing them at that moment.
     """
     count = Document.objects.filter(
         status__in=[Document.Status.EXTRACTING, Document.Status.INDEXING]
@@ -82,10 +71,11 @@ def requeue_interrupted_documents() -> int:
 
 
 def requeue_outdated_documents(model_id: str) -> int:
-    """Queue documents whose vectors were produced by another model for re-indexing.
+    """Mark documents whose vectors were produced by another model as "pending".
 
     Vectors of different models are not comparable, so after EMBEDDING_MODEL or
     EMBEDDING_ONNX_FILE changes every ready document is indexed again by the worker.
+    Ready documents are not being processed, so this is safe at any time.
     """
     count = (
         Document.objects.filter(status=Document.Status.READY)
@@ -95,6 +85,21 @@ def requeue_outdated_documents(model_id: str) -> int:
     if count:
         logger.warning("Re-queued %d document(s) indexed with another model", count)
     return count
+
+
+def enqueue_pending_documents() -> int:
+    """Send a message for every pending document (oldest first).
+
+    Covers messages that never reached Redis (broker down during an upload) or were
+    lost with it. Duplicates are harmless: only one task can claim a document.
+    """
+    ids = list(
+        Document.objects.filter(status=Document.Status.PENDING)
+        .order_by("created_at", "pk")
+        .values_list("pk", flat=True)
+    )
+    enqueue_indexing(*ids)
+    return len(ids)
 
 
 def _sentence_plan(chunks: list[Any]) -> tuple[list[list[str]], list[str]]:

@@ -5,9 +5,10 @@
 #
 # Services:
 #   db      PostgreSQL 17 + pgvector
+#   redis   Celery message broker (not published outside the Docker network)
 #   setup   one-shot: waits for the DB, applies migrations, downloads/caches the model
 #   web     Gunicorn + Django (UI, upload, search)
-#   worker  indexing queue: PDF -> text -> chunks -> embeddings -> pgvector
+#   worker  Celery worker: PDF -> text -> chunks -> embeddings -> pgvector
 
 name: uzbek-semantic-search
 
@@ -20,6 +21,7 @@ x-app: &app
     DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY is not set - run "cp .env.example .env" first}
     POSTGRES_HOST: db
     POSTGRES_PORT: "5432"
+    CELERY_BROKER_URL: redis://redis:6379/0
     MEDIA_ROOT: /data/media
     HF_HOME: /data/hf-cache
   volumes:
@@ -44,6 +46,20 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  redis:
+    image: redis:7-alpine
+    # Append-only file: queued messages survive a Redis restart. noeviction: a full
+    # Redis rejects new messages instead of silently dropping queued ones.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
   setup:
     <<: *app
     build:
@@ -63,6 +79,8 @@ services:
     depends_on:
       setup:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
     healthcheck:
       test:
         - CMD
@@ -80,6 +98,10 @@ services:
     depends_on:
       setup:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    # SIGTERM = Celery warm shutdown: the current document is finished first. If that
+    # takes longer, the document is re-queued when the worker starts again.
     stop_grace_period: 2m
 
   # docker compose --profile test run --rm --build test
@@ -102,5 +124,6 @@ services:
 
 volumes:
   pgdata:
+  redisdata:
   media:
   hf_cache:

@@ -57,6 +57,14 @@ def fake_embedder() -> Iterator[FakeEmbeddingService]:
     set_embedding_service(None)
 
 
+@pytest.fixture(autouse=True, scope="session")
+def _no_redis() -> None:
+    """Messages sent by mistake in a test go to an in-memory broker, never to Redis."""
+    from config.celery import app
+
+    app.conf.broker_url = "memory://"
+
+
 @pytest.fixture(autouse=True)
 def _isolated_media(settings, tmp_path) -> None:
     settings.MEDIA_ROOT = tmp_path / "media"

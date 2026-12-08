@@ -8,6 +8,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.documents.models import Document
+from apps.documents.services.indexing_queue import enqueue_indexing
 
 logger = logging.getLogger(__name__)
 
@@ -33,4 +34,6 @@ def request_reindex(document: Document) -> bool:
     ).update(
         status=Document.Status.PENDING, progress=0, error_message="", updated_at=timezone.now()
     )
+    if updated == 1:
+        enqueue_indexing(document.pk)
     return updated == 1
