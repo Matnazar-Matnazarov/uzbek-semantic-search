@@ -232,3 +232,6 @@ __marimo__/
 models/
 *.safetensors
 *.bin
+
+# Local backups (make backup)
+/backups/
