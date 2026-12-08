@@ -1,0 +1,42 @@
+{% load static %}<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Semantik qidiruv{% endblock %} — O'zbekcha hujjatlar</title>
+  <meta name="description" content="O'zbek tilidagi PDF hujjatlar ichidan ma'no bo'yicha qidiruv">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'js/htmx.min.js' %}" defer></script>
+  <script src="{% static 'js/app.js' %}" defer></script>
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <a class="skip-link" href="#main">Asosiy mazmunga o'tish</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{% url 'search:index' %}">
+        <span class="brand-mark" aria-hidden="true">M</span>
+        <span>
+          <strong>Ma'no qidiruvi</strong>
+          <small>O'zbekcha PDF hujjatlar bo'yicha semantik qidiruv</small>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="Asosiy menyu">
+        {% url 'search:index' as search_url %}{% url 'documents:list' as documents_url %}
+        <a href="{{ search_url }}" {% if request.path == search_url %}aria-current="page"{% endif %}>Qidiruv</a>
+        <a href="{{ documents_url }}" {% if request.path == documents_url %}aria-current="page"{% endif %}>Hujjatlarim</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container">
+    {% include "partials/_messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      Model: <code>{{ EMBEDDING_MODEL }}</code> · serverda lokal ishlaydi, tashqi API va pullik kalit talab qilinmaydi.
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,78 @@
+{% load humanize %}
+<div id="documents-table"
+     {% if stats.has_processing %}hx-get="{% url 'documents:table' %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  {% if request.headers.hx_request %}{% include "partials/_messages.html" %}{% endif %}
+
+  <p class="library-summary">
+    Jami: <strong>{{ stats.total }}</strong> ta hujjat ·
+    qidiruvga tayyor: <strong>{{ stats.ready }}</strong>
+    {% if stats.processing %}· indekslash jarayonida: <strong>{{ stats.processing }}</strong>{% endif %}
+    {% if stats.failed %}· xatolik: <strong>{{ stats.failed }}</strong>{% endif %}
+    {% if stats.chunks %}· matn parchalari: <strong>{{ stats.chunks|intcomma }}</strong>{% endif %}
+  </p>
+
+  {% if documents %}
+  <div class="table-wrap">
+    <table class="documents">
+      <thead>
+        <tr>
+          <th scope="col">Fayl nomi</th>
+          <th scope="col" class="num">Hajmi</th>
+          <th scope="col" class="num">Sahifalar</th>
+          <th scope="col">Yuklangan sana</th>
+          <th scope="col">Holati</th>
+          <th scope="col"><span class="visually-hidden">Amallar</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for doc in documents %}
+        <tr>
+          <td class="doc-name">
+            <a href="{% url 'documents:pdf' doc.pk %}" target="_blank" rel="noopener">{{ doc.original_filename }}</a>
+            {% if doc.status == "failed" and doc.error_message %}
+              <p class="doc-note doc-note-error">{{ doc.error_message }}</p>
+            {% elif doc.is_ready and doc.pages_without_text %}
+              <p class="doc-note">{{ doc.pages_without_text }} ta sahifada matn topilmadi (rasm yoki skaner bo'lishi mumkin) — bu sahifalar qidiruvda qatnashmaydi.</p>
+            {% endif %}
+          </td>
+          <td class="num">{{ doc.file_size|filesizeformat }}</td>
+          <td class="num">{{ doc.page_count }}</td>
+          <td><time datetime="{{ doc.created_at|date:'c' }}">{{ doc.created_at|date:"d.m.Y H:i" }}</time></td>
+          <td>
+            <span class="status status-{{ doc.status }}">{% if doc.is_ready %}Qidiruvga tayyor{% else %}{{ doc.get_status_display }}{% endif %}</span>
+            {% if doc.status == "indexing" %}
+              <div class="progress" role="progressbar" aria-valuenow="{{ doc.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Indekslash jarayoni">
+                <span style="width: {{ doc.progress }}%"></span>
+              </div>
+              <small class="muted">{{ doc.progress }}%</small>
+            {% elif doc.is_ready %}
+              <small class="muted">{{ doc.chunk_count }} ta parcha</small>
+            {% endif %}
+          </td>
+          <td class="actions">
+            {% if doc.can_reindex %}
+            <form method="post" action="{% url 'documents:reindex' doc.pk %}"
+                  hx-post="{% url 'documents:reindex' doc.pk %}" hx-target="#documents-table" hx-swap="outerHTML">
+              {% csrf_token %}
+              <button type="submit" class="button button-small">Qayta indekslash</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{% url 'documents:delete' doc.pk %}"
+                  hx-post="{% url 'documents:delete' doc.pk %}" hx-target="#documents-table" hx-swap="outerHTML"
+                  hx-confirm="«{{ doc.original_filename }}» hujjati va uning barcha indekslari o'chirilsinmi?">
+              {% csrf_token %}
+              <button type="submit" class="button button-small button-danger">O'chirish</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p><strong>Hali hujjat yuklanmagan.</strong></p>
+    <p class="muted">Yuqoridagi shakl orqali bir yoki bir nechta PDF faylni yuklang.</p>
+  </div>
+  {% endif %}
+</div>

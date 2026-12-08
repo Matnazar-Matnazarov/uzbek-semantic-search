@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Hujjatlarim{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Hujjatlarim</h1>
+  <p class="muted">PDF fayllarni yuklang: matn sahifama-sahifa ajratiladi, parchalarga bo'linadi va qidiruv uchun indekslanadi.</p>
+</section>
+
+<section class="card upload-card" aria-labelledby="upload-title">
+  <h2 id="upload-title">Hujjatlarni yuklash</h2>
+  <form method="post" enctype="multipart/form-data" action="{% url 'documents:list' %}" class="upload-form"
+        data-loading-text="Yuklanmoqda…">
+    {% csrf_token %}
+    <label class="file-drop" for="id_files">
+      <input type="file" name="files" id="id_files" accept="application/pdf,.pdf" multiple required>
+      <span class="file-drop-title">PDF fayllarni tanlang</span>
+      <span class="file-drop-hint">Faqat PDF · har biri {{ MAX_UPLOAD_SIZE_MB }} MB gacha · bir martada {{ MAX_FILES_PER_UPLOAD }} tagacha fayl</span>
+    </label>
+    {% if form.files.errors %}<p class="field-error">{{ form.files.errors.0 }}</p>{% endif %}
+    <button type="submit" class="button button-primary">Yuklash</button>
+  </form>
+</section>
+
+<section aria-labelledby="documents-title">
+  <h2 id="documents-title" class="section-title">Yuklangan hujjatlar</h2>
+  {% include "documents/_table.html" %}
+</section>
+{% endblock %}
