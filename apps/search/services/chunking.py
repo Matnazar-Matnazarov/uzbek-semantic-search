@@ -70,8 +70,8 @@ class TextChunker:
     def __init__(
         self,
         count_tokens: TokenCounter,
-        max_tokens: int = 380,
-        overlap_tokens: int = 60,
+        max_tokens: int = 256,
+        overlap_tokens: int = 50,
         min_tokens: int = 25,
     ) -> None:
         if max_tokens <= 0 or max_tokens > _HARD_MAX_TOKENS:

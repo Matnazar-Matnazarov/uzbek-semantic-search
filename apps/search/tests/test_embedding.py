@@ -93,7 +93,7 @@ def test_dimension_mismatch_is_detected():
     pytest.importorskip("sentence_transformers")
     svc = EmbeddingService(model_name="stub", dimension=384, device="cpu")
     fake_model = mock.Mock()
-    fake_model.get_sentence_embedding_dimension.return_value = 768
+    fake_model.get_embedding_dimension.return_value = 768
     with (
         mock.patch("sentence_transformers.SentenceTransformer", return_value=fake_model),
         pytest.raises(EmbeddingDimensionError),

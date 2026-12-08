@@ -54,6 +54,8 @@ markers = [
     "model: integration tests that load the real embedding model (opt-in: RUN_MODEL_TESTS=1)",
 ]
 filterwarnings = [
+    # WhiteNoise warns when collectstatic has not been run (irrelevant for tests).
+    "ignore:No directory at:UserWarning",
     "ignore::DeprecationWarning:pymupdf.*",
     "ignore::DeprecationWarning:fitz.*",
 ]

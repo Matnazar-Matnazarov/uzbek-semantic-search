@@ -88,7 +88,10 @@ class EmbeddingService:
         started = time.perf_counter()
         model = SentenceTransformer(self.model_name, device=device, cache_folder=self.cache_folder)
         model.eval()
-        actual = model.get_sentence_embedding_dimension()
+        get_dimension = getattr(model, "get_embedding_dimension", None) or (
+            model.get_sentence_embedding_dimension
+        )
+        actual = get_dimension()
         if actual != self.dimension:
             raise EmbeddingDimensionError(
                 f"Model {self.model_name} produces {actual}-dimensional vectors, "
