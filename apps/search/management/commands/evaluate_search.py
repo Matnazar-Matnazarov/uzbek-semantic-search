@@ -26,6 +26,12 @@ class Command(BaseCommand):
         parser.add_argument("--top", type=int, default=5, help="Results per query in the report")
         parser.add_argument("--json", type=Path, dest="json_path")
         parser.add_argument("--markdown", type=Path, dest="markdown_path")
+        parser.add_argument(
+            "--gold",
+            type=Path,
+            help="JSON {query: [[file-name fragment, page], ...]} with known relevant pages; "
+            "prints the rank of the first relevant page, hits@10 and MRR.",
+        )
 
     def handle(self, *args: Any, **options: Any) -> None:
         lines = options["queries"].read_text(encoding="utf-8").splitlines()
@@ -70,9 +76,35 @@ class Command(BaseCommand):
                     f"{r['document']} s.{r['page']}: {r['excerpt'][:110]}"
                 )
 
+        if options["gold"]:
+            self._report_gold(options["gold"])
+
         if options["json_path"]:
             options["json_path"].write_text(
                 json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
             )
         if options["markdown_path"]:
             options["markdown_path"].write_text("\n".join(markdown), encoding="utf-8")
+
+    def _report_gold(self, path: Path) -> None:
+        gold: dict[str, list[list[Any]]] = json.loads(path.read_text(encoding="utf-8"))
+        gold.pop("_comment", None)
+        reciprocal_ranks: list[float] = []
+        self.stdout.write(self.style.MIGRATE_HEADING("\nRanking quality on known relevant pages"))
+        for query, pages in gold.items():
+            # Rank the whole index (no top-10 cut) to see where relevant pages land.
+            results = semantic_search(query, limit=100_000, highlight=False).results
+            ranks = [
+                r.rank
+                for r in results
+                if any(
+                    fragment in r.document_name and page == r.page_number
+                    for fragment, page in pages
+                )
+            ]
+            first = min(ranks) if ranks else None
+            reciprocal_ranks.append(1 / first if first else 0.0)
+            hits = sum(1 for rank in ranks if rank <= 10)
+            self.stdout.write(f"  first relevant rank={first!s:>4}  hits@10={hits}  {query}")
+        mrr = sum(reciprocal_ranks) / len(reciprocal_ranks)
+        self.stdout.write(f"  MRR={mrr:.3f} over {len(reciprocal_ranks)} queries")

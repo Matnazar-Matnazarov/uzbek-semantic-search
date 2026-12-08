@@ -1,0 +1,12 @@
+# Evaluation queries (one per line). Run:
+#   python manage.py evaluate_search docs/evaluation/queries.txt --markdown results.md
+Ish haqi qanday hisoblanadi?
+Aholining bandlik darajasi qanday aniqlanadi?
+Inflyatsiya nimani anglatadi?
+Korxonaning asosiy faoliyat ko'rsatkichlari qanday hisoblanadi?
+Mehnat unumdorligini qanday aniqlash mumkin?
+Maosh qanday shakllarda to'lanadi?
+Markaziy bank narxlar o'sishini qanday jilovlaydi?
+Kreditlar narxlarga qanday ta'sir qiladi?
+Ишсизлик даражаси қандай ҳисобланади?
+Chet eldan keladigan pul o'tkazmalari aholi daromadiga qanday ta'sir qiladi?

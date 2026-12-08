@@ -1,0 +1,10 @@
+{
+  "_comment": "Manually verified relevant pages per query (document file name fragment + PDF page). Built by searching the extracted text for the key terms and reading the pages; used only for measuring ranking quality.",
+  "Ish haqi qanday hisoblanadi?": [["savdoda", 14], ["savdoda", 15], ["savdoda", 16], ["savdoda", 17], ["savdoda", 21], ["savdoda", 23], ["savdoda", 24], ["savdoda", 25], ["savdoda", 26], ["savdoda", 27], ["savdoda", 31], ["savdoda", 45], ["savdoda", 46], ["savdoda", 48]],
+  "Aholining bandlik darajasi qanday aniqlanadi?": [["statistika", 73], ["statistika", 76], ["statistika", 77], ["statistika", 269], ["ziyouz", 71]],
+  "Inflyatsiya nimani anglatadi?": [["ziyouz", 93], ["ziyouz", 94], ["cbu_pul_kredit_sharhi_2025", 24], ["cbu_pul_kredit_sharhi_2025", 54], ["kirill", 51]],
+  "Mehnat unumdorligini qanday aniqlash mumkin?": [["ziyouz", 19], ["ziyouz", 33], ["savdoda", 41], ["kokandsu", 8]],
+  "Maosh qanday shakllarda to'lanadi?": [["savdoda", 21], ["savdoda", 23], ["savdoda", 24], ["savdoda", 25], ["savdoda", 26], ["savdoda", 27]],
+  "Ишсизлик даражаси қандай ҳисобланади?": [["statistika", 76], ["statistika", 81], ["kokandsu", 9], ["ziyouz", 71]],
+  "Chet eldan keladigan pul o'tkazmalari aholi daromadiga qanday ta'sir qiladi?": [["cbu_pul_kredit_sharhi_2025", 4], ["cbu_pul_kredit_sharhi_2025", 14], ["cbu_pul_kredit_sharhi_2025", 15], ["cbu_pul_kredit_sharhi_2025", 26], ["cbu_pul_kredit_sharhi_2025", 27], ["cbu_pul_kredit_sharhi_2025", 29], ["cbu_pul_kredit_sharhi_2025", 30]]
+}
