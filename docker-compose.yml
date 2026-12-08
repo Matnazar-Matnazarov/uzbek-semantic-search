@@ -1,0 +1,106 @@
+# Uzbek semantic search: single-server deployment.
+#
+#   cp .env.example .env          # then set DJANGO_SECRET_KEY and POSTGRES_PASSWORD
+#   docker compose up -d --build
+#
+# Services:
+#   db      PostgreSQL 17 + pgvector
+#   setup   one-shot: waits for the DB, applies migrations, downloads/caches the model
+#   web     Gunicorn + Django (UI, upload, search)
+#   worker  indexing queue: PDF -> text -> chunks -> embeddings -> pgvector
+
+name: uzbek-semantic-search
+
+x-app: &app
+  image: uzbek-semantic-search:latest
+  env_file:
+    - path: .env
+      required: false
+  environment: &app-environment
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY is not set - run "cp .env.example .env" first}
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+    MEDIA_ROOT: /data/media
+    HF_HOME: /data/hf-cache
+  volumes:
+    - media:/data/media
+    - hf_cache:/data/hf-cache
+  restart: unless-stopped
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-semantic_search}
+      POSTGRES_USER: ${POSTGRES_USER:-semantic_search}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-semantic_search}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    restart: unless-stopped
+
+  setup:
+    <<: *app
+    build:
+      context: .
+      target: app
+    command: ["setup"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    <<: *app
+    command: ["web"]
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz/', timeout=5)"
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  worker:
+    <<: *app
+    command: ["worker"]
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    stop_grace_period: 2m
+
+  # docker compose --profile test run --rm --build test
+  test:
+    <<: *app
+    image: uzbek-semantic-search:test
+    build:
+      context: .
+      target: test
+    command: ["test"]
+    restart: "no"
+    profiles: ["test"]
+    environment:
+      <<: *app-environment
+      DJANGO_SECRET_KEY: test-only-secret-key
+      MEDIA_ROOT: /tmp/media
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  media:
+  hf_cache:
