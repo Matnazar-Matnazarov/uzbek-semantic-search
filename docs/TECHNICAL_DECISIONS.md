@@ -23,7 +23,7 @@ Har bir muhim qaror uçun: **tanlangan yondaşuv**, **sabab**, **körib çiqilga
 **Sabab.** Hujjatlar metama'lumotlari, matn parçalari va vektorlar bitta tranzaksion bazada turadi. Natijada:
 - hujjat öçirilganda parçalar `ON DELETE CASCADE` orqali avtomatik öçadi;
 - qayta indekslaşda eski va yangi parçalar bitta tranzaksiyada almaştiriladi;
-- navbat uçun `SELECT ... FOR UPDATE SKIP LOCKED` dan foydalaniş mumkin (alohida broker kerak emas);
+- indekslaş holati ham şu yerda: Celery vazifasi hujjatni şartli `UPDATE` bilan egallaydi, takroriy xabar hujjatni ikki marta indekslamaydi;
 - zaxira nusxa oliş bitta `pg_dump` bilan bajariladi.
 
 **Muqobillar.** SQLite (sodda, lekin vektor qidiruvi va parallel yoziş uçun noqulay); MySQL.
@@ -145,20 +145,31 @@ Dastlab model `sentence-transformers` + PyTorch bilan işlardi. Bizga faqat infe
 
 ---
 
-## 9. Nega Celery + Redis emas, balki ma'lumotlar bazasidagi navbat?
+## 9. Nega fon vazifalari uçun Celery + Redis?
 
-**Tanlov.** Alohida `worker` servisi (`python manage.py run_indexer`) `documents` jadvalining özini navbat sifatida işlatadi: `status='pending'` bölgan eng eski hujjat `SELECT ... FOR UPDATE SKIP LOCKED` bilan olinadi.
+**Tanlov.** Indekslaş Celery vazifasi (`documents.index_document`) sifatida alohida `worker` servisida bajariladi, Redis — xabar brokeri. Hujjat yuklanganda yoki "Qayta indekslaş" bosilganda tranzaksiya yakunlangaç (`transaction.on_commit`) Redis'ga "N-hujjatni indeksla" xabari yuboriladi.
 
 **Sabab.**
-- Iş hajmi juda kiçik: kuniga bir neçta hujjat, har biri bir neça soniyadan bir neça daqiqagaça indekslanadi.
-- Indekslaşni web sörov içida qilib bölmaydi (100 sahifali PDF sörov vaqtini oşirib yuboradi), şuning uçun fon jarayoni haqiqatan kerak. Lekin buning uçun broker şart emas.
-- Navbat va holat bitta joyda: "hujjat navbatda" va "hujjat holati" heç qaçon bir-biridan farq qilmaydi. Celery'da vazifa yöqolsa yoki ikki marta bajarilsa, bazadagi holat bilan nomuvofiqlik paydo bölişi mumkin.
-- Takroriy indekslaş oldini olinadi: `SKIP LOCKED` va şartli `UPDATE` ikki marta bosilgan "Qayta indekslaş" tugmasini ham, ikki worker'ni ham xavfsiz qiladi.
-- Worker qulab tuşsa, qayta işga tuşganda yarim qolgan hujjatlar navbatga qaytariladi.
+- Indekslaşni web sörov içida qilib bölmaydi: 100 sahifali PDF bir neça daqiqa oladi. Fon jarayoni kerak.
+- Celery — Django'da fon vazifalari uçun eng keng tarqalgan vosita: `acks_late`, qayta urinişlar, warm shutdown (töxtaşdan oldin joriy vazifani tugatiş), monitoring (`celery inspect`, Flower) tayyor. Uni köp jamoalar biladi, şuning uçun kodni qöllab-quvvatlaş oson.
+- Redis yengil (böş holatda bir neça MB RAM) va Celery uçun eng köp işlatiladigan broker.
+- Worker xabar kelişi bilan işlaydi: bazani har bir neça soniyada tekşiriş (polling) kerak emas.
+- Natija backend'i yöq (`CELERY_TASK_IGNORE_RESULT`): natija baribir `Document` qatorida (holat, foiz, xato matni).
 
-**Muqobillar.** Celery + Redis (2 ta qöşimça komponent, monitoring va sozlaş); Django-Q / Huey; web jarayonida thread (Gunicorn worker qayta işga tuşsa iş yöqoladi).
+**Işonçlilik.** Redis faqat transport; hujjat holatining yagona manbai — PostgreSQL'dagi `Document` qatori.
+- Vazifa avval hujjatni şartli `UPDATE` bilan egallaydi: `pending` → `extracting` (`claim_document`). Bitta hujjat uçun ikki xabar kelsa, faqat bittasi yutadi, ikkinçisi `skipped` bilan tugaydi. Şuning uçun takroriy xabar xavfsiz, ikki marta bosilgan "Qayta indekslaş" tugmasi ham.
+- Xabar `on_commit` dan keyin yuboriladi: worker hali bazaga yozilmagan qatorni körmaydi.
+- Redis işlamasa yuklaş baribir muvaffaqiyatli: hujjat `pending` qoladi, xato logga yoziladi. Worker işga tuşganda barça `pending` hujjatlarni navbatga qayta yuboradi (`enqueue_pending_documents`).
+- `acks_late` va `task_reject_on_worker_lost`: worker hujjat örtasida öçsa, xabar yöqolmaydi. Worker qayta işga tuşganda `extracting`/`indexing` holatida qolgan hujjatlar `pending` ga qaytariladi.
+- Redis AOF (`--appendonly yes`) va `noeviction` siyosati bilan işlaydi: navbat Redis qayta işga tuşganda saqlanadi, xotira tölsa xabarlar jim öçirilmaydi.
 
-**Murosalar.** Polling (har 2 soniyada böş navbatni tekşiriş) bazaga juda kiçik yuk beradi. Yuqori yuklamada yoki önlab worker kerak bölsa, Celery'ga ötiş mantiqli böladi; servis qatlami (`index_document`) bunga tayyor — faqat çaqiruvçi özgaradi.
+Bularning hammasi Docker'da tekşirildi: Redis töxtatilganda hujjat `pending` qoldi va worker qayta işga tuşgaç indekslandi; worker indekslaş örtasida `SIGKILL` bilan öldirilganda hujjat qayta işga tuşgaç boşidan indekslandi.
+
+**Worker sozlamasi.** `--pool=solo --concurrency=1`: bitta jarayon, bir vaqtda bitta hujjat, `worker_prefetch_multiplier=1`. ONNX Runtime bitta hujjatda barça yadrolarni işlatadi; ikkinçi jarayon tezlik bermaydi, faqat model xotirasini (~0.6 GB) ikki barobar qiladi. `prefork` örniga `solo`: qöşimça ota jarayon yöq, model va vazifa bitta jarayonda.
+
+**Muqobillar.** Bazadagi navbat (`SELECT ... FOR UPDATE SKIP LOCKED` va polling: komponent kam, lekin qayta urinişlar, monitoring va töxtaş mantiğini özimiz yozişimiz kerak); RQ, Dramatiq, Huey (yengilroq, lekin kamroq tarqalgan); web jarayonida thread (Gunicorn worker qayta işga tuşsa iş yöqoladi).
+
+**Murosalar.** Ikki qöşimça qism: Redis konteyneri va Celery kutubxonasi. Uzilib qolgan hujjatlarni worker işga tuşganda qaytariş bitta worker'ga möljallangan; bir neçta worker uçun "heartbeat" (oxirgi faollik vaqti) ustuni kerak ([LIMITATIONS.md](LIMITATIONS.md)).
 
 ---
 

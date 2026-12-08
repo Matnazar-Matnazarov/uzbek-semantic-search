@@ -9,7 +9,7 @@ Bu yöriqnoma Linux serverda ilovani noldan işga tuşiriş, sozlaş, zaxira nus
 | OS | Docker işlaydigan istalgan 64-bit Linux (Ubuntu 22.04+, Debian 12+, RHEL 9+) | — |
 | Docker | Docker Engine 24+ va Docker Compose v2.24+ (`docker compose` buyruği) | eng sönggi barqaror versiya |
 | CPU | 2 yadro | 4+ yadro (indekslaş tezroq) |
-| RAM | 2 GB böş (web ~0.6 GB, worker indekslaş paytida ~1.05 GB gaça, PostgreSQL) | 4+ GB |
+| RAM | 2 GB böş (web ~0.6 GB, worker indekslaş paytida ~1.05 GB gaça, PostgreSQL, Redis ~10 MB) | 4+ GB |
 | Disk | 3 GB böş (ilova image'i ~0.7 GB, PostgreSQL va Caddy image'lari, model ~0.5 GB, PDF va baza) | 10+ GB |
 | Internet | faqat birinçi işga tuşişda (image'lar va model yuklanadi) | — |
 
@@ -90,7 +90,7 @@ docker compose up -d --build
    - bazaga ulanişni kutadi (qöşimça himoya, 2 soniya oraliqda 60 marta urinadi);
    - `python manage.py migrate` — jadvallar va `CREATE EXTENSION IF NOT EXISTS vector`;
    - `python manage.py download_model` — model fayllarini (`onnx/model.onnx` ~470 MB va `sentencepiece.bpe.model` ~5 MB) `hf_cache` volume'iga yuklaydi yoki keşdan tekşiradi; test embedding hisoblaydi.
-3. `setup` muvaffaqiyatli tugagaç `web` (Gunicorn) va `worker` (indekslaş navbati) işga tuşadi.
+3. `redis` (Celery brokeri) `healthy` bölgaç va `setup` muvaffaqiyatli tugagaç `web` (Gunicorn) va `worker` (Celery) işga tuşadi.
 4. Statik fayllar image yiğiliş vaqtida (`collectstatic`) tayyorlanadi va WhiteNoise orqali beriladi.
 5. Production rejimida `web` `healthy` bölgaç `caddy` işga tuşadi.
 
@@ -249,7 +249,7 @@ Testlar alohida `test_semantic_search` bazasini yaratadi va işlab turgan ma'lum
 | `setup` `exited (1)`, logda `Cannot connect` / `huggingface.co` | Birinçi işga tuşişda modelni yuklaş uçun internet yöq. Internetni tekşiring yoki 4-bölimdagi oflayn usuldan foydalaning. `docker compose logs setup`. |
 | Brauzerda `Bad Request (400)` | Server manzili `DJANGO_ALLOWED_HOSTS` da yöq. |
 | Formani yuborganda `403 CSRF` | HTTPS ortida `DJANGO_CSRF_TRUSTED_ORIGINS` ni töğri yozing. |
-| Hujjat uzoq vaqt "Kutilmoqda" holatida | `worker` işlamayapti: `docker compose ps`, `docker compose logs worker`. |
+| Hujjat uzoq vaqt "Kutilmoqda" holatida | `worker` yoki `redis` işlamayapti: `docker compose ps`, `docker compose logs worker redis`. Ikkalasi işlab turgan bölsa `docker compose restart worker`: worker işga tuşganda barça kutilayotgan hujjatlarni navbatga qayta qöyadi. |
 | Hujjat "Xatolik: Kutilmagan xatolik (OperationalError)" | Indekslaş paytida baza xatosi, köpinça disk tölgan (`df -h`, `docker system df`). Joy böşatib, hujjatni "Qayta indekslaş" qiling. |
 | Hujjat "Xatolik: skanerlangan" | PDF içida matn qatlami yöq. OCR qilingan nusxasini yuklang (`LIMITATIONS.md`). |
 | Katta fayl yuklanmaydi (`413`) | Caddy'da `MAX_REQUEST_BODY`, Nginx'da `client_max_body_size` ni oşiring; `MAX_UPLOAD_SIZE_MB` ni tekşiring. |

@@ -19,9 +19,11 @@ apps/
     services/                biznes mantiq (view'lardan ajratilgan)
       upload.py              PDF tekşiruvi va saqlaş
       pdf_extraction.py      PyMuPDF bilan sahifama-sahifa matn ajratiş va tozalaş
-      indexing.py            indekslaş konveyeri va ma'lumotlar bazasidagi navbat
+      indexing.py            indekslaş konveyeri, hujjatni egallaş, navbatni tiklaş
+      indexing_queue.py      commit'dan keyin Celery'ga vazifa yuboriş
       lifecycle.py           öçiriş va qayta indekslaş
-    management/commands/     run_indexer (worker), import_pdfs, download_model
+    tasks.py                 Celery vazifasi (index_document_task) va worker_ready signali
+    management/commands/     import_pdfs, download_model
     tests/
   search/                    qidiruv
     views.py                 qidiruv sahifasi va HTMX natijalar bloki
@@ -98,19 +100,24 @@ Indekslaş bu sörov içida **bajarilmaydi**: sörov darhol javob qaytaradi, huj
 
 ## 4. Indekslaş (worker)
 
-`python manage.py run_indexer` (Docker'da `worker` servisi) çeksiz siklda işlaydi:
+Docker'dagi `worker` servisi Celery worker'ini işga tuşiradi: `celery -A config worker --pool=solo --concurrency=1`. Celery ilovasi `config/celery.py` da, sozlamalar `config/settings.py` dagi `CELERY_*` qiymatlarda.
+
+Vazifa qanday yuboriladi: `create_document` va `request_reindex` hujjatni `pending` qilgaç `enqueue_indexing(id)` ni çaqiradi. U `transaction.on_commit` orqali, tranzaksiya yakunlangandan keyingina `index_document_task.delay(id)` yuboradi. Redis işlamasa xato logga yoziladi, hujjat esa `pending` qoladi.
 
 ```
-run_indexer._run
-  requeue_interrupted_documents()      # oldingi worker yiqilgan bölsa, çala hujjatlar navbatga
-  requeue_outdated_documents(model_id) # boşqa model bilan indekslangan hujjatlar navbatga
-  embedder.warmup()                    # modelni yuklaş (birinçi marta yuklab oliş)
-  loop:
-    claim_next_document()              # SELECT ... FOR UPDATE SKIP LOCKED, status -> extracting
-    index_document(id)
-    release_memory()                   # gc + malloc_trim: katta hujjatdan keyin xotirani OS'ga qaytaradi
-    navbat böş bölsa INDEXER_POLL_INTERVAL soniya kutadi
+tasks.prepare_worker                    # worker_ready signali, worker işga tuşganda bir marta
+  embedder.warmup()                     # modelni yuklaş (birinçi marta yuklab oliş)
+  requeue_interrupted_documents()       # oldingi worker yiqilgan bölsa, çala hujjatlar -> pending
+  requeue_outdated_documents(model_id)  # boşqa model bilan indekslangan hujjatlar -> pending
+  enqueue_pending_documents()           # barça pending hujjatlar uçun Redis'ga vazifa
+
+tasks.index_document_task(id)           # Redis'dan kelgan har bir xabar
+  claim_document(id)                    # UPDATE ... WHERE status='pending' -> extracting; yutqazsa "skipped"
+  index_document(id)
+  release_memory()                      # gc + malloc_trim: katta hujjatdan keyin xotirani OS'ga qaytaradi
 ```
+
+`--pool=solo --concurrency=1`: bitta jarayon, bir vaqtda bitta hujjat. ONNX Runtime bitta hujjatda barça yadrolarni işlatadi, ikkinçi jarayon faqat xotirani ikki barobar qiladi.
 
 `services/indexing.py :: index_document`:
 
@@ -177,7 +184,8 @@ Barça sozlamalar `config/settings.py` da muhit özgaruvçilaridan öqiladi (`en
 |---|---|
 | `apps/documents/tests/test_upload.py` | PDF tekşiruvi, dublikat, fayl nomi, yuklaş view'i |
 | `apps/documents/tests/test_pdf_extraction.py` | Matn ajratiş, sarlavha/sahifa raqami tozalaş, skaner |
-| `apps/documents/tests/test_indexing.py` | Konveyer, holatlar, navbat, öçirilgan hujjat, gap vektorlari, model almaşişi |
+| `apps/documents/tests/test_indexing.py` | Konveyer, holatlar, hujjatni egallaş, öçirilgan hujjat, gap vektorlari, model almaşişi |
+| `apps/documents/tests/test_tasks.py` | Celery: commit'dan keyin yuboriş, Redis işlamasa, takroriy xabar, worker işga tuşişi |
 | `apps/documents/tests/test_lifecycle.py` | Öçiriş, qayta indekslaş, PDF beriş, `HEAD` sörovlari |
 | `apps/search/tests/test_text_normalization.py` | Apostrof, kirill, yangi alifbo, eski şriftlar |
 | `apps/search/tests/test_chunking.py` | Gaplar, token çegarasi, overlap |

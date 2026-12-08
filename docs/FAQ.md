@@ -100,7 +100,7 @@ Kirill transliteratsiyasi faqat matnda özbekçaga xos harflardan (ў, қ, ғ, �
 
 **Interfeys qaysi alifboda?**
 
-Yangi alifboda (Ö, Ğ, Ş, Ç): "Hujjatlarni yuklaş", "Öxşaşlik", "PDF'da 5-sahifani oçiş". Kod, buyruqlar va URL'lar ASCII'da qoldirilgan (`/hujjatlar/5/ochirish/`), chunki URL'da ASCII bölmagan belgilar kodlanib ketadi va ularni teriş qiyin.
+Yangi alifboda (Ö, Ğ, Ş, Ç): "Hujjatlarni yuklaş", "Öxşaşlik", "PDF'da 5-sahifani oçiş". Kod, buyruqlar va URL'lar ASCII'da qoldirilgan (`/hujjatlar/5/ochirish/`), çunki URL'da ASCII bölmagan belgilar kodlanib ketadi va ularni teriş qiyin.
 
 **Nega parçalarga böliş (chunking) kerak va nega 256 token?**
 
@@ -176,13 +176,21 @@ Hujjatlar, parçalar va vektorlar bitta tranzaksion bazada: hujjat öçirilsa pa
 
 2032 parça × 384 ölçamda aniq (exact) qidiruv millisekundlarda bajariladi va 100% aniq. HNSW taxminiy natija beradi va yuz minglab parçadan keyin foydali böladi. Kerak bölganda bitta migratsiya bilan qöşiladi: `CREATE INDEX ... USING hnsw (embedding vector_cosine_ops)`.
 
-**Nega Celery va Redis yöq?**
+**Fon vazifalari qanday işlaydi? Nega Celery va Redis?**
 
-Indekslaş fon jarayonida bölişi kerak, lekin bunga broker şart emas. Navbat — `documents` jadvalining özi: `worker` `status='pending'` bölgan eng eski hujjatni `SELECT ... FOR UPDATE SKIP LOCKED` bilan oladi. Afzalliklari: ikki komponent kam, navbat va hujjat holati heç qaçon bir-biridan farq qilmaydi, ikki worker bitta hujjatni ololmaydi. Yuklama oşsa, `index_document` servisini Celery vazifasidan çaqiriş kifoya.
+Indekslaş web sörovni bloklamasligi kerak, şuning uçun u Celery worker'ida bajariladi, Redis — broker. Celery Django'da standart: `acks_late`, qayta urinişlar, warm shutdown va monitoring tayyor. Yuklaş tranzaksiyasi yakunlangaç (`transaction.on_commit`) `index_document_task.delay(id)` yuboriladi. Worker bitta jarayon (`--pool=solo --concurrency=1`): model bir marta yuklanadi va barça yadrolarni işlatadi.
+
+**Bitta hujjat ikki marta indekslanib qolmaydimi?**
+
+Yöq. Redis faqat xabar taşiydi, holat PostgreSQL'da. Vazifa boşida hujjatni şartli `UPDATE ... WHERE status='pending'` bilan egallaydi. Ikki xabar kelsa, faqat bittasi bu `UPDATE` da yutadi, ikkinçisi `skipped` bilan tugaydi.
+
+**Redis öçib qolsa-çi?**
+
+Yuklaş baribir ötadi: xabar yuborib bölmasa, xato logga yoziladi, hujjat `Kutilmoqda` holatida qoladi. Worker Redis'ga özi qayta ulanadi; işga tuşganda esa barça `pending` hujjatlarni navbatga qayta yuboradi. Redis AOF bilan işlaydi, şuning uçun navbatdagi xabarlar Redis qayta işga tuşganda ham saqlanadi.
 
 **Worker indekslaş örtasida öçib qolsa-çi?**
 
-Qayta işga tuşganda `requeue_interrupted_documents()` `extracting`/`indexing` holatida qolib ketgan hujjatlarni `pending` ga qaytaradi. Parçalar bitta tranzaksiyada almaştiriladi, şuning uçun qidiruv yarim indekslangan hujjatni heç qaçon körmaydi.
+`acks_late` tufayli xabar tasdiqlanmagan qoladi. Qayta işga tuşganda `requeue_interrupted_documents()` `extracting`/`indexing` holatida qolib ketgan hujjatlarni `pending` ga qaytaradi va ular yana navbatga yuboriladi. Docker'da sinab körilgan: worker indekslaş örtasida `SIGKILL` bilan öldirildi, qayta işga tuşgaç hujjat töliq indekslandi. Parçalar bitta tranzaksiyada almaştiriladi, şuning uçun qidiruv yarim indekslangan hujjatni heç qaçon körmaydi.
 
 **Embedding modeli almaştirilsa, eski vektorlar nima böladi?**
 
@@ -218,7 +226,7 @@ Caddy HTTPS sertifikatini avtomatik oladi, Django porti taşqariga oçilmaydi, `
 
 **Nega testlar SQLite'da emas, PostgreSQL'da?**
 
-Vektor qidiruvi (`<=>`), `SKIP LOCKED` navbati va `CASCADE` aynan PostgreSQL xatti-harakatiga boğliq. SQLite'da ötgan test production'dagi xatoni körsatmaydi.
+Vektor qidiruvi (`<=>`), şartli `UPDATE` bilan hujjatni egallaş va `CASCADE` aynan PostgreSQL xatti-harakatiga boğliq. SQLite'da ötgan test production'dagi xatoni körsatmaydi.
 
 **Qidiruv sifati qanday ölçanadi?**
 
@@ -233,7 +241,7 @@ Sinonimlarda («maoş» sörovida mos sahifa 115-örinda: kiçik model "maoş" v
 **Hujjatlar 1000 barobar köpaysa nima qilinadi?**
 
 1. pgvector'ga HNSW indeksi (qidiruv millisekundlarda qoladi, natija taxminiy böladi).
-2. Bir neçta worker (`docker compose up -d --scale worker=N`) — navbat `SKIP LOCKED` bilan himoyalangan; buning uçun uzilib qolgan hujjatlarni aniqlaşga "heartbeat" ustuni qöşiş kerak.
+2. Bir neçta worker (`docker compose up -d --scale worker=N`, yoki boşqa serverlarda bitta Redis'ga ulangan worker'lar) — hujjatni egallaş şartli `UPDATE` bilan himoyalangan; buning uçun uzilib qolgan hujjatlarni aniqlaşga "heartbeat" ustuni qöşiş kerak.
 3. GPU yoki OpenVINO bilan tezroq embedding; vektorlar uçun `halfvec` (ikki barobar kam joy).
 4. Web va worker'ni alohida serverlarga ajratiş (kod bunga tayyor: ular faqat baza orqali boğlangan).
 

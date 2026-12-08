@@ -80,7 +80,7 @@ Bu hujjatda tizim qaysi holatlarda yaxşi işlamasligi va buni qanday yaxşilaş
 **Yaxşilaş.**
 - Xotira tanqis bölsa: int8 model (`EMBEDDING_ONNX_FILE=onnx/model_qint8_avx512_vnni.onnx`) — jarayon xotirasi ~0.6 GB dan ~0.3 GB ga tuşadi, indekslaş ~1.5 barobar tezlaşadi, lekin sinovda qidiruv sifati pasaydi (MRR 0.542 → 0.416);
 - GPU yoki OpenVINO bilan indekslaşni tezlaştiriş;
-- bir neçta worker (`docker compose up -d --scale worker=2`): navbat `SKIP LOCKED` bilan himoyalangan. Lekin worker qayta işga tuşganda uzilib qolgan hujjatlarni qaytariş mantiği bitta worker uçun möljallangan, şuning uçun köp worker uçun "heartbeat" (oxirgi faollik vaqti) ustunini qöşiş kerak;
+- bir neçta worker (`docker compose up -d --scale worker=2`): bitta hujjatni ikki worker olmaydi (şartli `UPDATE` bilan egallaş). Lekin worker qayta işga tuşganda uzilib qolgan hujjatlarni qaytariş mantiği bitta worker uçun möljallangan, şuning uçun köp worker uçun "heartbeat" (oxirgi faollik vaqti) ustunini qöşiş kerak;
 - yuz minglab parçaga yetganda pgvector'da HNSW indeksini qöşiş (`CREATE INDEX ... USING hnsw (embedding vector_cosine_ops)`).
 
 ## 8. Boşqa çeklovlar

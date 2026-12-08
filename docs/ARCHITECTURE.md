@@ -4,7 +4,7 @@ Bu hujjatda ilovaning tarkibiy qismlari, ma'lumotlar oqimi va hujjatning hayot s
 
 ## 1. Umumiy köriniş
 
-Ilova bitta Django loyihasi. U Docker Compose orqali törtta servis körinişida işga tuşadi (production rejimida ularning oldida beşinçi servis — Caddy turadi):
+Ilova bitta Django loyihasi. U Docker Compose orqali beşta servis körinişida işga tuşadi (production rejimida ularning oldida yana bitta servis — Caddy turadi):
 
 ```mermaid
 flowchart LR
@@ -12,7 +12,9 @@ flowchart LR
     U -.->|HTTPS production| C[caddy<br/>reverse proxy] -.-> W
     W -->|SQL| DB[(PostgreSQL 17<br/>+ pgvector)]
     W -->|PDF faylni yozadi| M[(media volume)]
-    K[worker<br/>run_indexer] -->|navbatdan hujjat oladi| DB
+    W -->|indekslaş vazifasi| R[(redis<br/>Celery broker)]
+    R -->|vazifa| K[worker<br/>Celery]
+    K -->|hujjatni egallaydi, vektorlarni yozadi| DB
     K -->|PDF faylni öqiydi| M
     W -. model .-> H[(hf_cache volume<br/>multilingual-e5-small)]
     K -. model .-> H
@@ -25,7 +27,8 @@ flowchart LR
 | `db` | PostgreSQL 17 va `vector` kengaytmasi (`pgvector/pgvector:pg17` image). Hujjatlar, matn parçalari va ularning vektorlari şu yerda saqlanadi. |
 | `setup` | Har işga tuşişda bir marta bajariladi: bazani kutadi, migratsiyalarni qöllaydi (`CREATE EXTENSION vector` ham şu yerda), embedding modelini yuklab oladi yoki keşdan tekşiradi. Muvaffaqiyatli tugamagunça `web` va `worker` işga tuşmaydi. |
 | `web` | Gunicorn ostidagi Django: interfeys, PDF yuklaş, öçiriş, qidiruv. Qidiruv sörovining embedding'ini hisoblaş uçun model şu jarayonda ham bir marta yuklanadi. |
-| `worker` | `python manage.py run_indexer`: navbatdagi hujjatlardan matn ajratadi, parçalarga böladi, embedding hisoblaydi va pgvector'ga yozadi. |
+| `redis` | Celery uçun xabar brokeri (`redis:7-alpine`). Faqat "N-hujjatni indeksla" xabarlarini taşiydi; taşqariga port oçilmaydi. AOF yoqilgan: navbat Redis qayta işga tuşganda ham saqlanadi. |
+| `worker` | Celery worker (`celery -A config worker --pool=solo --concurrency=1`): vazifa kelgan hujjatdan matn ajratadi, parçalarga böladi, embedding hisoblaydi va pgvector'ga yozadi. |
 | `caddy` | Faqat production rejimida (`docker-compose.prod.yml`, `make prod`): 80/443 portlarda sörovlarni qabul qiladi, HTTPS sertifikatini avtomatik oladi va sörovlarni `web:8000` ga uzatadi. Bu rejimda `web` porti taşqariga oçilmaydi. |
 
 ## 2. Kod tuzilmasi
@@ -40,9 +43,11 @@ apps/documents/         Hujjatlarni boşqariş
   services/
     upload.py           Fayl tekşiruvi (kengaytma, MIME, imzo, hajm, SHA-256), saqlaş
     pdf_extraction.py   PyMuPDF orqali sahifama-sahifa matn ajratiş
-    indexing.py         Töliq indekslaş konveyeri va navbatdan hujjat oliş
+    indexing.py         Töliq indekslaş konveyeri, hujjatni egallaş, navbatni tiklaş
+    indexing_queue.py   Commit'dan keyin Celery'ga vazifa yuboriş
     lifecycle.py        Öçiriş va qayta indekslaş
-  management/commands/  run_indexer, download_model, import_pdfs
+  tasks.py              Celery vazifasi va worker işga tuşgandagi tayyorgarlik
+  management/commands/  download_model, import_pdfs
 apps/search/            Semantik qidiruv
   services/
     text_normalization.py  Apostroflar; kirill va yangi alifbo -> klassik lotin
@@ -130,12 +135,16 @@ Holatlar interfeysda özbekça körsatiladi: *Kutilmoqda*, *Matn ajratilmoqda*, 
 
 ```mermaid
 sequenceDiagram
-    participant Wk as worker
+    participant W as web
+    participant R as Redis
+    participant Wk as worker (Celery)
     participant DB as PostgreSQL
     participant FS as media
     participant M as e5 modeli
-    Wk->>DB: SELECT ... WHERE status='pending' FOR UPDATE SKIP LOCKED
-    Wk->>DB: status = extracting
+    W->>DB: INSERT document (status = pending); COMMIT
+    W->>R: index_document(id)  (on_commit)
+    R->>Wk: vazifa
+    Wk->>DB: UPDATE ... SET status = extracting WHERE id = N AND status = 'pending'
     Wk->>FS: PDF'ni öqiş
     Wk->>Wk: sahifalar matni, tozalaş, chunking, parçalar gaplari
     Wk->>DB: status = indexing
@@ -146,11 +155,12 @@ sequenceDiagram
     Wk->>DB: BEGIN; eski parçalarni öçiriş; yangilarini bulk INSERT; status = ready; COMMIT
 ```
 
-- Navbat alohida servis emas, `documents` jadvalining özi. `SELECT ... FOR UPDATE SKIP LOCKED` ikki worker bitta hujjatni olmasligini kafolatlaydi.
+- Redis faqat xabar taşiydi; hujjat holatining yagona manbai — `documents` jadvali. Vazifa hujjatni şartli `UPDATE` bilan egallaydi (`claim_document`): bitta hujjat uçun ikki xabar kelsa, faqat bittasi işlaydi, ikkinçisi `skipped` bilan tugaydi.
+- Xabar `transaction.on_commit` dan keyin yuboriladi: worker hali bazaga yozilmagan qatorni heç qaçon olmaydi. Redis işlamasa yuklaş baribir muvaffaqiyatli bajariladi, hujjat `pending` qoladi.
+- `acks_late`: xabar vazifa tugagaç tasdiqlanadi, worker hujjat örtasida öçsa xabar yöqolmaydi.
 - Parçalar va vektorlar bitta tranzaksiyada almaştiriladi: qidiruv heç qaçon yarim indekslangan hujjatni körmaydi.
 - Holat yangilanişlari `UPDATE ... WHERE id = ...` orqali bajariladi (`save()` emas). Şu sababli indekslaş paytida öçirilgan hujjat qayta "tirilib" qolmaydi; worker buni sezib, işni töxtatadi.
-- Worker qayta işga tuşganda `extracting`/`indexing` holatida qolib ketgan hujjatlarni (masalan, server öçib qolgan bölsa) yana `pending` ga qaytaradi.
-- Worker işga tuşganda boşqa model bilan indekslangan `ready` hujjatlarni ham navbatga qöyadi (`embedding_model` joriy `model_id` ga teng emas): model almaşsa, vektorlar avtomatik yangilanadi.
+- Worker işga tuşganda (`worker_ready` signali, `tasks.prepare_worker`): modelni yuklaydi; `extracting`/`indexing` holatida qolib ketgan hujjatlarni (masalan, server öçib qolgan bölsa) `pending` ga qaytaradi; boşqa model bilan indekslangan `ready` hujjatlarni ham `pending` qiladi (`embedding_model` joriy `model_id` ga teng emas); söng barça `pending` hujjatlar uçun Redis'ga vazifa yuboradi. Şunday qilib, Redis'ga yetib bormagan yoki yöqolgan xabarlar ham tiklanadi.
 - Xatolik hujjat darajasida uşlanadi: worker töxtamaydi, hujjat `failed` holatiga ötadi va sabab yoziladi.
 
 ## 7. Qidiruv oqimi

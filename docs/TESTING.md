@@ -2,7 +2,7 @@
 
 ## 1. Test arxitekturasi
 
-Testlar `pytest` va `pytest-django` asosida yozilgan. Ular haqiqiy PostgreSQL + pgvector bazasida işlaydi (SQLite emas), chunki vektor qidiruvi, `SKIP LOCKED` navbati va `CASCADE` öçiriş aynan PostgreSQL xatti-harakatiga boğliq.
+Testlar `pytest` va `pytest-django` asosida yozilgan. Ular haqiqiy PostgreSQL + pgvector bazasida işlaydi (SQLite emas), çunki vektor qidiruvi, şartli `UPDATE` bilan hujjatni egallaş va `CASCADE` öçiriş aynan PostgreSQL xatti-harakatiga boğliq.
 
 Testlar uç qatlamga bölingan:
 
@@ -49,10 +49,15 @@ Test PDF fayllari repozitoriyda saqlanmaydi: ular testning özida PyMuPDF yordam
 - qayta indekslaş eski parçalarni yangilariga almaştiradi;
 - kutilmagan xatolik va fayl yöqolişi `failed` holati bilan yakunlanadi (worker yiqilmaydi);
 - indekslaş vaqtida öçirilgan hujjat qayta "tirilmaydi";
-- navbat eng eski hujjatni bir marta beradi; uzilib qolgan hujjatlar navbatga qaytariladi;
+- hujjatni faqat bir marta egallaş mumkin (takroriy xabar, tayyor yoki öçirilgan hujjat); uzilib qolgan hujjatlar navbatga qaytariladi;
 - har bir parça bilan uning gaplari vektorlari saqlanadi; hujjatda `embedding_model` yoziladi;
-- boşqa model bilan indekslangan hujjatlar avtomatik qayta navbatga qöyiladi;
-- `run_indexer --once` navbatni qayta işlaydi.
+- boşqa model bilan indekslangan hujjatlar avtomatik qayta navbatga qöyiladi.
+
+**Celery vazifalari** (`apps/documents/tests/test_tasks.py`). Redis kerak emas: `delay` yozib oluvçi funksiya bilan almaştiriladi, vazifa esa `apply()` bilan jarayon içida bajariladi.
+- yuklangan va qayta indekslanadigan hujjat uçun vazifa faqat commit'dan keyin yuboriladi;
+- Redis işlamasa yuklaş xatosiz ötadi, hujjat `pending` qoladi;
+- vazifa hujjatni indekslaydi; takroriy xabar va öçirilgan hujjat uçun xabar `skipped` bilan tugaydi, model qayta çaqirilmaydi;
+- worker işga tuşganda uzilib qolgan va eskirgan hujjatlar `pending` ga qaytadi va barça `pending` hujjatlar eng eskisidan boşlab navbatga yuboriladi.
 
 **Chunking** (`apps/search/tests/test_chunking.py`)
 - gaplarga böliş va qisqartmalar (`2024 y.`); yangi alifbo boş harflari (Ö, Ş ...) bilan boşlangan gaplar;
@@ -165,7 +170,7 @@ README'dagi "Sinov natijalari" bölimi şu buyruq çiqişidan olingan va natijal
 
 | Qayerda | Buyruq | Natija |
 |---|---|---|
-| Docker | `docker compose --profile test run --rm --build -e RUN_MODEL_TESTS=1 test` | `143 passed in 3.76s` |
+| Docker | `docker compose --profile test run --rm --build -e RUN_MODEL_TESTS=1 test` | `149 passed in 8.24s` |
 | Docker | `make test` (model testlarisiz) | `136 passed, 7 skipped in 1.49s` |
 | Lokal (PostgreSQL 17 + pgvector) | `pytest` | `136 passed, 7 skipped in 1.11s` |
 | Lokal | `ruff check .` / `ruff format --check .` | `All checks passed!` / `62 files already formatted` |

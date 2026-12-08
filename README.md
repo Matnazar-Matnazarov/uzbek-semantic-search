@@ -50,15 +50,17 @@ flowchart LR
     B[Brauzer] -->|HTTP lokal| W[web: Django + Gunicorn]
     B -.->|HTTPS production| C[caddy] -.-> W
     W --> DB[(PostgreSQL + pgvector)]
-    K[worker: run_indexer] --> DB
+    W -->|vazifa| R[(Redis)]
+    R --> K[worker: Celery]
+    K --> DB
     W --> F[(PDF fayllar)]
     K --> F
     W -.-> M[(e5 modeli keşi)]
     K -.-> M
 ```
 
-1. **Yuklaş.** `web` faylni tekşiradi, tasodifiy nom bilan saqlaydi va `Kutilmoqda` holatida bazaga yozadi.
-2. **Indekslaş.** `worker` navbatdagi hujjatni oladi (`SELECT ... FOR UPDATE SKIP LOCKED`). Söng PyMuPDF bilan sahifama-sahifa matn ajratadi, tozalaydi, ~256 tokenlik ustma-ust parçalarga böladi, har bir parçani `passage:` prefiksi bilan vektorga aylantiradi va hammasini bitta tranzaksiyada pgvector'ga yozadi.
+1. **Yuklaş.** `web` faylni tekşiradi, tasodifiy nom bilan saqlaydi va `Kutilmoqda` holatida bazaga yozadi. Tranzaksiya yakunlangaç Redis orqali Celery'ga "şu hujjatni indeksla" vazifasi yuboriladi.
+2. **Indekslaş.** `worker` (Celery) vazifani oladi va hujjatni şartli `UPDATE` bilan egallaydi (`pending` → `extracting`). Söng PyMuPDF bilan sahifama-sahifa matn ajratadi, tozalaydi, ~256 tokenlik ustma-ust parçalarga böladi, har bir parçani `passage:` prefiksi bilan vektorga aylantiradi va hammasini bitta tranzaksiyada pgvector'ga yozadi.
 3. **Qidiruv.** Sörov `query:` prefiksi bilan vektorga aylantiriladi. PostgreSQL kosinus masofasi böyiça eng yaqin parçalarni qaytaradi, takrorlar olib taşlanadi va top 10 körsatiladi.
 
 Batafsil: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -70,6 +72,7 @@ Batafsil: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | Ma'lumotlar bazasi | PostgreSQL 17 + pgvector 0.8 |
 | PDF | PyMuPDF |
 | Embedding | `intfloat/multilingual-e5-small`: ONNX Runtime (CPU) + SentencePiece |
+| Fon vazifalari | Celery 5, Redis 7 (broker) |
 | Infratuzilma | Docker, Docker Compose |
 | Sifat | pytest, pytest-django, Ruff |
 
@@ -180,7 +183,7 @@ Kattaroq modellar (`multilingual-e5-base/large`, `bge-m3`) aniqroq, lekin CPU'da
 
 **PostgreSQL + pgvector.** Vektorlar hujjatlar bilan bitta bazada: öçirişda parçalar `CASCADE` bilan yöqoladi, qayta indekslaş bitta tranzaksiyada bajariladi, zaxira nusxa bitta `pg_dump`. Bir neça ming parça uçun aniq (exact) qidiruv millisekundlarda bajariladi, şuning uçun taxminiy ANN indeks (HNSW) ataylab qöyilmagan.
 
-**Fon jarayoni Celery'siz.** Indekslaş web sörovni bloklamasligi kerak, lekin 6–7 ta hujjat uçun Redis + Celery ortiqça. `worker` servisi bazaning özini navbat sifatida işlatadi (`SELECT ... FOR UPDATE SKIP LOCKED`): navbat va hujjat holati heç qaçon bir-biridan ajralib qolmaydi va takroriy indekslaş bölmaydi.
+**Fon jarayoni: Celery + Redis.** Indekslaş web sörovni bloklamasligi kerak, şuning uçun u Celery worker'ida bajariladi, Redis — xabar brokeri. Hujjat holatining yagona manbai baribir PostgreSQL: vazifa hujjatni şartli `UPDATE` bilan egallaydi, şuning uçun takroriy yoki eskirgan xabar hujjatni ikki marta indekslamaydi. Redis vaqtinça işlamasa ham yuklaş ötadi: hujjat `Kutilmoqda` holatida qoladi va worker işga tuşganda navbatga qayta qöyiladi. Batafsil: [docs/TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md), 9-bölim.
 
 **Matnni tayyorlaş.** Apostroflar birxillaştiriladi (`oʻ`/`o‘`/`o’` → `o'`). Özbek kirill matni va yangi alifbodagi matn (`Iş` → `Ish`, `Özbek` → `O'zbek`) embedding uçun klassik lotinga keltiriladi: model şu yozuvda öqitilgan. Ekranda har doim asl matn körsatiladi. Har sahifada takrorlanuvçi sarlavhalar, sahifa raqamlari va mundarija nuqtalari olib taşlanadi. Eski şriftlar buzgan harflar tuzatiladi (`måhnat` → `mehnat`), öqib bölmaydigan bloklar esa indeksga kiritilmaydi.
 
@@ -416,7 +419,7 @@ uv run ruff check . && uv run ruff format --check .
 Oxirgi işga tuşiriş natijasi (Docker, haqiqiy model bilan: `docker compose --profile test run --rm --build -e RUN_MODEL_TESTS=1 test`):
 
 ```
-143 passed in 3.76s
+149 passed in 8.24s
 ```
 
 Ruff: `All checks passed!`, `62 files already formatted`.
