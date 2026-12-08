@@ -3,6 +3,7 @@ import pytest
 from apps.search.services.text_normalization import (
     collapse_whitespace,
     is_uzbek_cyrillic,
+    new_alphabet_to_classic,
     normalize_unicode,
     prepare_for_embedding,
     transliterate_uzbek_cyrillic,
@@ -95,3 +96,24 @@ def test_single_repeated_letter_block_is_garbled():
 
     assert looks_garbled("ааааааааааа")
     assert not looks_garbled("Jadval")
+
+
+@pytest.mark.parametrize(
+    ("reformed", "classic"),
+    [
+        ("Özbekiston", "O'zbekiston"),
+        ("ğişt", "g'isht"),
+        ("Şahar va çoy", "Shahar va choy"),
+        ("ŞAHAR ÇOY ÖZBEK", "SHAHAR CHOY O'ZBEK"),
+        ("Töğri", "To'g'ri"),
+        ("ōzbek", "o'zbek"),  # 2021 draft letter
+        ("o\u0308zbek", "o'zbek"),  # o + combining diaeresis
+        ("ish haqi", "ish haqi"),
+    ],
+)
+def test_reformed_alphabet_is_mapped_to_classic_spelling_for_embedding(reformed, classic):
+    assert prepare_for_embedding(reformed) == classic
+
+
+def test_russian_and_english_text_is_unchanged_by_alphabet_mapping():
+    assert new_alphabet_to_classic("Заработная плата и salary") == "Заработная плата и salary"

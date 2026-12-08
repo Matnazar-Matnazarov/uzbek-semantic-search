@@ -146,9 +146,48 @@ def transliterate_uzbek_cyrillic(text: str) -> str:
     return "".join(result)
 
 
+# Letters of the reformed Uzbek Latin alphabet (law O'RQ-1184 of 21 October 2026, in force
+# from 22 April 2027) and the classic spelling they replace. The 2021 draft used "ō" for
+# o', and "ș" (comma below) is a frequent typo for "ş"; both are accepted as well.
+_NEW_ALPHABET_LETTERS = {
+    "ö": "o'", "ō": "o'", "ğ": "g'", "ş": "sh", "ș": "sh", "ç": "ch",
+}  # fmt: skip
+_NEW_ALPHABET_RE = re.compile("[" + "".join(_NEW_ALPHABET_LETTERS) + "]", re.IGNORECASE)
+
+
+def _classic_letter(match: re.Match[str]) -> str:
+    char = match.group(0)
+    classic = _NEW_ALPHABET_LETTERS[char.lower()]
+    if char.islower():
+        return classic
+    text, end = match.string, match.end()
+    next_is_upper = end < len(text) and text[end].isupper()
+    previous_is_upper = match.start() > 0 and text[match.start() - 1].isupper()
+    if len(classic) == 2 and classic[1].isalpha() and (next_is_upper or previous_is_upper):
+        return classic.upper()  # "ŞAHAR" -> "SHAHAR"
+    return classic[0].upper() + classic[1:]  # "Şahar" -> "Shahar", "Özbek" -> "O'zbek"
+
+
+def new_alphabet_to_classic(text: str) -> str:
+    """Rewrite the reformed alphabet (ö, ğ, ş, ç) in the classic spelling (o', g', sh, ch).
+
+    PDFs and queries may use the classic Latin alphabet, the reformed one or Cyrillic.
+    The embedding model has seen almost only the classic spelling, so all three are
+    brought to it before embedding: "özbek", "o'zbek" and "ўзбек" get the same vector.
+    """
+    if not _NEW_ALPHABET_RE.search(text):
+        return text
+    return _NEW_ALPHABET_RE.sub(_classic_letter, text)
+
+
 def prepare_for_embedding(text: str, transliterate: bool = True) -> str:
-    """Canonical form of a passage or query that is fed into the embedding model."""
+    """Canonical form of a passage or query that is fed into the embedding model.
+
+    Classic Latin, reformed Latin and (optionally) Uzbek Cyrillic are all mapped to
+    classic Latin; the stored and displayed text keeps its original spelling.
+    """
     text = normalize_unicode(text)
     if transliterate and is_uzbek_cyrillic(text):
         text = transliterate_uzbek_cyrillic(text)
+    text = new_alphabet_to_classic(text)
     return collapse_whitespace(text.replace("\n", " "))

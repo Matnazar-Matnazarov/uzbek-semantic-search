@@ -16,15 +16,16 @@ from typing import Protocol
 
 TokenCounter = Callable[[str], int]
 
-# Sentence end followed by whitespace and an upper-case letter, digit or opening quote.
-_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?…])\s+(?=[\"'«“(\-–—\dA-ZА-ЯЁЎҚҒҲ])")
+# Sentence end followed by whitespace and an upper-case letter (classic or reformed
+# Uzbek Latin, Cyrillic), digit or opening quote.
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?…])\s+(?=[\"'«“(\-–—\dA-ZÖĞŞÇА-ЯЁЎҚҒҲ])")
 _PARAGRAPH_SPLIT_RE = re.compile(r"\n\s*\n")
 # Fragments shorter than this many words are glued to the next sentence.
 _MIN_SENTENCE_WORDS = 3
 # A fragment ending in a common abbreviation ("2024 y.", "va h.k.", "5 mln.") is not a
 # sentence end either. Ordinary short words such as "bu." or "edi." are not listed.
 _ABBREVIATION_END_RE = re.compile(
-    r"(?:^|\s)(?:[a-zа-я]\.|yy\.|h\.k\.|sh\.|mln\.|mlrd\.|bet\.|ming\.)$", re.IGNORECASE
+    r"(?:^|\s)(?:[a-zöğşçа-я]\.|yy\.|h\.k\.|sh\.|ş\.|mln\.|mlrd\.|bet\.|ming\.)$", re.IGNORECASE
 )
 # Hard ceiling: multilingual-e5 truncates input after 512 tokens (incl. prefix).
 _HARD_MAX_TOKENS = 480

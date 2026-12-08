@@ -25,6 +25,18 @@ def test_split_sentences_keeps_short_fragments_attached():
     ]
 
 
+def test_sentences_starting_with_reformed_alphabet_letters_are_split():
+    text = (
+        "Ish haqi oyiga bir marta to'lanadi. Şahar korxonalarida ham shunday. "
+        "Özbekiston qonuni bor."
+    )
+    assert split_sentences(text) == [
+        "Ish haqi oyiga bir marta to'lanadi.",
+        "Şahar korxonalarida ham shunday.",
+        "Özbekiston qonuni bor.",
+    ]
+
+
 def test_short_page_becomes_single_chunk_with_page_number():
     chunker = TextChunker(count, max_tokens=50, overlap_tokens=10, min_tokens=5)
     chunks = chunker.split_page(7, "Ish haqi tarif stavkasi asosida hisoblanadi. Mukofot alohida.")
