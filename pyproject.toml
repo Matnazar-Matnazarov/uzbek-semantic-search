@@ -1,0 +1,59 @@
+[project]
+name = "uzbek-semantic-search"
+version = "1.0.0"
+description = "Self-hosted semantic search over Uzbek PDF documents (Django + pgvector + multilingual-e5)."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "django>=5.2,<5.3",
+    "psycopg[binary]>=3.2,<4",
+    "pgvector>=0.4,<0.5",
+    "pymupdf>=1.26,<2",
+    "sentence-transformers>=5.1,<6",
+    "torch>=2.8,<3",
+    "numpy>=2.0,<3",
+    "gunicorn>=23,<24",
+    "whitenoise>=6.9,<7",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4,<9",
+    "pytest-django>=4.11,<5",
+    "ruff>=0.13,<1",
+]
+
+# CPU-only PyTorch wheels: ~5x smaller than the default CUDA build.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["apps/*/migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "SIM", "RUF", "C4", "PT"]
+ignore = ["RUF001", "RUF002", "RUF003", "RUF012"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["test_*.py"]
+testpaths = ["apps", "tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "model: integration tests that load the real embedding model (opt-in: RUN_MODEL_TESTS=1)",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning:pymupdf.*",
+    "ignore::DeprecationWarning:fitz.*",
+]

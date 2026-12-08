@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project specific
+/media/
+/staticfiles/
+/data/
+*.pdf
+!tests/fixtures/*.pdf
+.hf_cache/
+models/
+*.safetensors
+*.bin
