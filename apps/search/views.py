@@ -4,7 +4,7 @@ import logging
 
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_safe
 
 from apps.documents.selectors import library_stats
 from apps.search.services.semantic_search import InvalidQueryError, semantic_search
@@ -12,7 +12,7 @@ from apps.search.services.semantic_search import InvalidQueryError, semantic_sea
 logger = logging.getLogger(__name__)
 
 
-@require_GET
+@require_safe
 def search(request: HttpRequest) -> HttpResponse:
     """Search page. HTMX requests receive only the results fragment."""
     query = request.GET.get("q", "").strip()

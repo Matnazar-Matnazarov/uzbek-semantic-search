@@ -96,3 +96,9 @@ def test_table_polls_only_while_processing(client, make_upload):
 def test_healthz(client):
     response = client.get("/healthz/")
     assert response.json() == {"status": "ok"}
+
+
+def test_read_only_pages_answer_head_requests(client):
+    # Uptime monitors and proxies often probe with HEAD.
+    for url in (reverse("search:index"), reverse("documents:list"), reverse("healthz")):
+        assert client.head(url).status_code == 200, url

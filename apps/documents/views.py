@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.db import connection
 from django.http import FileResponse, Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from apps.documents.forms import DocumentUploadForm
 from apps.documents.models import Document
@@ -25,7 +25,7 @@ def _table_context() -> dict[str, object]:
     return {"documents": list_documents(), "stats": library_stats()}
 
 
-@require_http_methods(["GET", "POST"])
+@require_http_methods(["GET", "HEAD", "POST"])
 def document_list(request: HttpRequest) -> HttpResponse:
     if request.method == "POST":
         form = DocumentUploadForm(request.POST, request.FILES)
@@ -47,7 +47,7 @@ def document_list(request: HttpRequest) -> HttpResponse:
     return render(request, "documents/list.html", {"form": form, **_table_context()})
 
 
-@require_GET
+@require_safe
 def document_table(request: HttpRequest) -> HttpResponse:
     """HTMX fragment polled while documents are being processed."""
     return render(request, "documents/_table.html", _table_context())
@@ -78,7 +78,7 @@ def document_reindex(request: HttpRequest, pk: int) -> HttpResponse:
     return redirect("documents:list")
 
 
-@require_GET
+@require_safe
 def document_pdf(request: HttpRequest, pk: int) -> FileResponse:
     """Stream the stored PDF. Files are looked up only by primary key, never by path."""
     document = get_object_or_404(Document, pk=pk)
@@ -97,7 +97,7 @@ def document_pdf(request: HttpRequest, pk: int) -> FileResponse:
     return response
 
 
-@require_GET
+@require_safe
 def healthz(request: HttpRequest) -> JsonResponse:
     try:
         with connection.cursor() as cursor:
