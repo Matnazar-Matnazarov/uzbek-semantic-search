@@ -1,17 +1,32 @@
-# Baholash natijalari (to'liq top-10)
+# Baholaş natijalari (töliq top-10)
 
-Quyidagi jadvallar ushbu buyruq natijasidir:
+Quyidagi jadvallar uşbu buyruq natijasidir:
 
 ```bash
 python manage.py evaluate_search docs/evaluation/queries.txt --top 10 \
     --gold docs/evaluation/gold.json --markdown results.md
 ```
 
-Indeks: 7 ta PDF, 713 sahifa, 2032 parcha (`CHUNK_MAX_TOKENS=256`, `CHUNK_OVERLAP_TOKENS=50`), model `intfloat/multilingual-e5-small`. "Parcha (boshi)" ustunida parchaning faqat boshlanishi ko'rsatilgan. Natijalar tahlili: [README — Sinov natijalari](../../README.md#sinov-natijalari).
+Indeks: 7 ta PDF, 713 sahifa, 2032 parça (`CHUNK_MAX_TOKENS=256`, `CHUNK_OVERLAP_TOKENS=50`), model `intfloat/multilingual-e5-small` (`onnx/model.onnx`, ONNX Runtime). "Parça (boşi)" ustunida parçaning faqat boşlanişi körsatilgan va u PDF'dan ajratilgan matnning aynan özi (asl yozuvda). Sörovlar yangi alifboda; «Ish haqi qanday hisoblanadi?» xuddi şu savolning klassik lotin yozuvidagi nusxasi va natijasi yangi alifbodagi bilan bir xil. Natijalar tahlili: [README — Sinov natijalari](../../README.md#sinov-natijalari).
+
+### «Iş haqi qanday hisoblanadi?»
+
+| # | Hujjat | Sahifa | Öxşaşlik | Parça (boşi) |
+|---|---|---|---|---|
+| 1 | sies_savdoda_ish_haqi.pdf | 11 | 89.3% | haqi va real ish haqiga ajratish zarur. Chunki ish haqining real miqdoriga inflyatsiya, baho kabi omillar salbiy ta'sir ko'rsatadi. Ular nat… |
+| 2 | sies_savdoda_ish_haqi.pdf | 48 | 88.5% | Ish haqi fondini statistik-tajribaviy usulni qo'llash orqali ham aniqlash mumkin. Bunda ish haqi fondini o'tgan 3 yoki 5 yil davrga tahlil q… |
+| 3 | sies_savdoda_ish_haqi.pdf | 44 | 88.3% | miqdorlarni hisobllash uchun qabul qilinadigan xodimlar soni. Kishi 4 O'rtacha ish haqi: 4.1. summasi so'm 4.2. o'zgarish suratlari: 4.2.1. … |
+| 4 | sies_savdoda_ish_haqi.pdf | 12 | 88.2% | funksiyalaridan kelib chiqadi. Ish haqi birinchidan, mehnatni moddiy rag'batlantirish funksiyasini bajaradi. Bu funksiyani iqtisodiy deb ham… |
+| 5 | sies_savdoda_ish_haqi.pdf | 7 | 88.0% | Mehnat haqi shakli va tizimlari, mukofotlar, qo'shimcha to'lovlar, ustamalar, rag'batlantirish tarzdagi to'lovlar, jamoa shartnomalarida, sh… |
+| 6 | sies_savdoda_ish_haqi.pdf | 15 | 87.9% | ish haqi masalalari xo'jalik sub'ektlarining ichida tuzilgan mehnat shartnomasi bilan tartibga solinadi. Ushbu shartnomada mehnat sharoiti, … |
+| 7 | sies_savdoda_ish_haqi.pdf | 9 | 87.7% | to'rtinchidan, moddiy ne'matlarning oldi-sotdi jarayoni biror bir lahzada sodir bo'ladi, ishchi kuchi mehnatini oldi-sotdi jarayoni uzoq dav… |
+| 8 | sies_savdoda_ish_haqi.pdf | 14 | 87.6% | ta'minlashi kerak; ish haqi davlat tomonidan belgilangan minimal ish haqi miqdoridan kam bo'lmasligi kerak; real ish haqining muntazam oshir… |
+| 9 | kokandsu_iqtisodiyot_nazariyasi_dasturi.pdf | 6 | 86.7% | foydasi. Umumiy foyda. Foyda miqdoriga ta'sir ko'rsatuvchi omillar. Yalpi foydaning taqsimlanishi. Sof foyda. Korxonalarning bankrot bo'lish… |
+| 10 | sies_savdoda_ish_haqi.pdf | 6 | 86.6% | 11-Bob. Savdoda ish haqi. 11.1 Ish haqi tushunchasi, mohiyati va ahamiyati. 11.2 Ish haqini tashkil qilish qoidalari. 11.3 Ish haqining shak… |
 
 ### «Ish haqi qanday hisoblanadi?»
 
-| # | Hujjat | Sahifa | O'xshashlik | Parcha (boshi) |
+| # | Hujjat | Sahifa | Öxşaşlik | Parça (boşi) |
 |---|---|---|---|---|
 | 1 | sies_savdoda_ish_haqi.pdf | 11 | 89.3% | haqi va real ish haqiga ajratish zarur. Chunki ish haqining real miqdoriga inflyatsiya, baho kabi omillar salbiy ta'sir ko'rsatadi. Ular nat… |
 | 2 | sies_savdoda_ish_haqi.pdf | 48 | 88.5% | Ish haqi fondini statistik-tajribaviy usulni qo'llash orqali ham aniqlash mumkin. Bunda ish haqi fondini o'tgan 3 yoki 5 yil davrga tahlil q… |
@@ -26,7 +41,7 @@ Indeks: 7 ta PDF, 713 sahifa, 2032 parcha (`CHUNK_MAX_TOKENS=256`, `CHUNK_OVERLA
 
 ### «Aholining bandlik darajasi qanday aniqlanadi?»
 
-| # | Hujjat | Sahifa | O'xshashlik | Parcha (boshi) |
+| # | Hujjat | Sahifa | Öxşaşlik | Parça (boşi) |
 |---|---|---|---|---|
 | 1 | sies_statistika.pdf | 269 | 87.0% | Band aholi 5. K ---------------------------------- Mehnat yoshidagi aholi 45. Mehnat yoshidagi aholi salmog'i quyidagicha hisoblanadi: Mehna… |
 | 2 | sies_statistika.pdf | 92 | 86.4% | Aholining ijtimoiy shaaroitini ifodalovchi ko'rsatkichlar. Nazorat va muhokama uchun savollar Aholi turmush darajasining umumlashtiruvchi ko… |
@@ -41,7 +56,7 @@ Indeks: 7 ta PDF, 713 sahifa, 2032 parcha (`CHUNK_MAX_TOKENS=256`, `CHUNK_OVERLA
 
 ### «Inflyatsiya nimani anglatadi?»
 
-| # | Hujjat | Sahifa | O'xshashlik | Parcha (boshi) |
+| # | Hujjat | Sahifa | Öxşaşlik | Parça (boşi) |
 |---|---|---|---|---|
 | 1 | ziyouz_iqtisodiyot_asoslari.pdf | 93 | 88.0% | 15 - B O B. MARKAZIY BANKNING PUL-KREDIT SIYOSATI 15.1. INFLYATSIYA, UNING O'LCHAMLARI VA NAMOYON BO'LISH SHAKLLARI Inflyatsiya — iqtisodiyo… |
 | 2 | cbu_pul_kredit_sharhi_2021_q2_kirill.pdf | 51 | 87.5% | Инерцион инфляция – инфляциянинг узоқ муддатли даражасидан оғишга олиб келган шоклардан сўнг узоқ муддатли мувозанат даражасигача секинлик б… |
@@ -54,9 +69,9 @@ Indeks: 7 ta PDF, 713 sahifa, 2032 parcha (`CHUNK_MAX_TOKENS=256`, `CHUNK_OVERLA
 | 9 | cbu_pul_kredit_sharhi_2021_q2_kirill.pdf | 29 | 85.3% | 3.2-расм. Умумий инфляция ва унинг асосий компонентлари Манба: Ўзбекистон Республикаси Давлат статистика қўмитаси Базавий ва қисқартирилган … |
 | 10 | cbu_pul_kredit_sharhi_2025_q1.pdf | 38 | 85.2% | 2.2. Inflyatsiya dinamikasi tahlili 2025-yilning I choragida umumiy inflyatsiya darajasi avvalgi choraklarda kuzatilgan pasayuvchi dinamikad… |
 
-### «Korxonaning asosiy faoliyat ko'rsatkichlari qanday hisoblanadi?»
+### «Korxonaning asosiy faoliyat körsatkiçlari qanday hisoblanadi?»
 
-| # | Hujjat | Sahifa | O'xshashlik | Parcha (boshi) |
+| # | Hujjat | Sahifa | Öxşaşlik | Parça (boşi) |
 |---|---|---|---|---|
 | 1 | kokandsu_iqtisodiyot_nazariyasi_dasturi.pdf | 5 | 86.4% | Tadbirkorlik faoliyatining mazmuni va rivojlanish shart-sharoitlari. Tadbirkorlik faoliyatining shakllari: davlat, jamoa, xususiy, aralash v… |
 | 2 | sies_savdoda_ish_haqi.pdf | 161 | 86.0% | amartizatsiya, boshlang'ich qiymat, tiklash qiymati, qoldiq qiymat, samaradorlik, samara, aylanma mablag'lar, aylanma fondlar, aylanma kapit… |
@@ -69,9 +84,9 @@ Indeks: 7 ta PDF, 713 sahifa, 2032 parcha (`CHUNK_MAX_TOKENS=256`, `CHUNK_OVERLA
 | 9 | sies_savdoda_ish_haqi.pdf | 102 | 84.4% | olingan yalpi sof tushum; yalpi daromad harid qiymati foyda (YAF) IT-sotilgan (YAD) mahsulotning ishlab chiqarish tannarxi II. Asosiy AFF=YA… |
 | 10 | ziyouz_iqtisodiyot_asoslari.pdf | 46 | 84.4% | Nazorat savollari: 1. Hozirgi zamonaviy bozor xo'jaligiga, bozorga ta'rif bering. 2. Bozorning klassik modeli xususiyatlarini sanab bering. … |
 
-### «Mehnat unumdorligini qanday aniqlash mumkin?»
+### «Mehnat unumdorligini qanday aniqlaş mumkin?»
 
-| # | Hujjat | Sahifa | O'xshashlik | Parcha (boshi) |
+| # | Hujjat | Sahifa | Öxşaşlik | Parça (boşi) |
 |---|---|---|---|---|
 | 1 | sies_savdoda_ish_haqi.pdf | 162 | 87.4% | 42. Mehnatning mohiyatini yoritib bering. 43. Mehnat resurslari deganda nimani tushunasiz? 44. Mehnat salohiyati nima va u mehnat resurslari… |
 | 2 | sies_savdoda_ish_haqi.pdf | 48 | 86.2% | Ish haqi fondini statistik-tajribaviy usulni qo'llash orqali ham aniqlash mumkin. Bunda ish haqi fondini o'tgan 3 yoki 5 yil davrga tahlil q… |
@@ -84,9 +99,9 @@ Indeks: 7 ta PDF, 713 sahifa, 2032 parcha (`CHUNK_MAX_TOKENS=256`, `CHUNK_OVERLA
 | 9 | sies_savdoda_ish_haqi.pdf | 96 | 85.1% | mumkin. Masalan, tovarlarni sotishdan olingan daromad tovar aylanishi rejasini (sotib olish baholarida) tovarlar assortimenti bo'yicha va to… |
 | 10 | sies_savdoda_ish_haqi.pdf | 63 | 84.7% | tezligi, tovar aylanishining hajmi va tarkibi, tovarlarning fizik-kimyoviy xususiyatlari har xildir. Shuning uchun muomala harajatlarining s… |
 
-### «Maosh qanday shakllarda to'lanadi?»
+### «Maoş qanday şakllarda tölanadi?»
 
-| # | Hujjat | Sahifa | O'xshashlik | Parcha (boshi) |
+| # | Hujjat | Sahifa | Öxşaşlik | Parça (boşi) |
 |---|---|---|---|---|
 | 1 | sies_statistika.pdf | 270 | 84.5% | х х Р мин n у 5) К )4 xt ПК t 49. Joriy davrda baho 5 foiz ga oshdi, mahsulot fizik hajmi esa 3 foiz ga oshsa, mahsulot qiymati qanday o'zga… |
 | 2 | ziyouz_iqtisodiyot_asoslari.pdf | 67 | 83.8% | 10.1-j a d v a l Zamonaviy bozor xo'jaligi modellari Modellar Ijtimoiy Korporativ Aralash iqtisodiyot iqtisodiyot Mezonlar bozor xo'jaligi D… |
@@ -99,9 +114,9 @@ Indeks: 7 ta PDF, 713 sahifa, 2032 parcha (`CHUNK_MAX_TOKENS=256`, `CHUNK_OVERLA
 | 9 | sies_savdoda_ish_haqi.pdf | 120 | 83.1% | 13.2.5.1-chizma. Savdo faoliyati samaradorligini oshirish yo'llari Samaradorlik yo'nalishlari Ekstensiv yo'nalish Intensiv yo'nalish Savdoda… |
 | 10 | cbu_pul_kredit_sharhi_2025_q1.pdf | 54 | 83.1% | 2-jadval. O'zgaruvchilarning turli kombinasiyasi asosida baholangan model natijalari O'zgaruvchilar Laglar Joriy davrdvagi Ishonch oraliqlar… |
 
-### «Markaziy bank narxlar o'sishini qanday jilovlaydi?»
+### «Markaziy bank narxlar ösişini qanday jilovlaydi?»
 
-| # | Hujjat | Sahifa | O'xshashlik | Parcha (boshi) |
+| # | Hujjat | Sahifa | Öxşaşlik | Parça (boşi) |
 |---|---|---|---|---|
 | 1 | ziyouz_iqtisodiyot_asoslari.pdf | 95 | 85.1% | œ konfiskatsiya (olib qo'yish) tipidagi pul islohoti. 15.2. MARKAZIY BANKNING KREDIT TIZIMIDAGI POZITSIYASI VA VAZIFALARI Markaziy bankning … |
 | 2 | ziyouz_iqtisodiyot_asoslari.pdf | 81 | 84.9% | Bank depozitivlarining hajmlari: œ mijozlarning kreditlardan foydalanish xohishlari va imkoni- yatlari (kreditlarga talab)ga; œ banklarning … |
@@ -116,7 +131,7 @@ Indeks: 7 ta PDF, 713 sahifa, 2032 parcha (`CHUNK_MAX_TOKENS=256`, `CHUNK_OVERLA
 
 ### «Kreditlar narxlarga qanday ta'sir qiladi?»
 
-| # | Hujjat | Sahifa | O'xshashlik | Parcha (boshi) |
+| # | Hujjat | Sahifa | Öxşaşlik | Parça (boşi) |
 |---|---|---|---|---|
 | 1 | cbu_kreditlar_va_inflyatsiya.pdf | 12 | 86.6% | Bu holat mavsumiy talab va tashqi shoklarning pasayishi bilan izohlanishi mumkin. - 2025-yil yanvar – may: Bog'liqlik yana susaydi. Masalan,… |
 | 2 | cbu_pul_kredit_sharhi_2025_q1.pdf | 54 | 86.5% | 2. Davlat xarajatlari – yalpi talab orqali iqtisodiy o'sishga bevosita ta'sir qiladi. Bunda ushbu ko'rsatkichning o'sishi iqtisodiy faollikn… |
@@ -131,7 +146,7 @@ Indeks: 7 ta PDF, 713 sahifa, 2032 parcha (`CHUNK_MAX_TOKENS=256`, `CHUNK_OVERLA
 
 ### «Ишсизлик даражаси қандай ҳисобланади?»
 
-| # | Hujjat | Sahifa | O'xshashlik | Parcha (boshi) |
+| # | Hujjat | Sahifa | Öxşaşlik | Parça (boşi) |
 |---|---|---|---|---|
 | 1 | ziyouz_iqtisodiyot_asoslari.pdf | 94 | 87.5% | Ishsizlik mehnatkashlarn- ing turmush darajasining pasayishini asosiy sabablaridan biridir. Yana bir sabab ish haqining qisqarishi «qashshoq… |
 | 2 | sies_savdoda_ish_haqi.pdf | 14 | 86.8% | ta'minlashi kerak; ish haqi davlat tomonidan belgilangan minimal ish haqi miqdoridan kam bo'lmasligi kerak; real ish haqining muntazam oshir… |
@@ -144,9 +159,9 @@ Indeks: 7 ta PDF, 713 sahifa, 2032 parcha (`CHUNK_MAX_TOKENS=256`, `CHUNK_OVERLA
 | 9 | sies_savdoda_ish_haqi.pdf | 43 | 85.7% | ) 1 100 1 2 ( % 3 Ish haqi fondi. 3.1. so'mda. m.s 3.2. darajasi. ) 1 100 1 3 ( % 3.3. Muomala (davr) harajatlardagi hissasi. ) 1 2 100 1 2 … |
 | 10 | sies_statistika.pdf | 73 | 85.6% | Iqtisodiy faol aholi sonining umumiy aholi soniga nisbati aholining iqtisodiy faollik darajasini ifodalaydi, ya'ni сони ащоли фаол иктисодий… |
 
-### «Chet eldan keladigan pul o'tkazmalari aholi daromadiga qanday ta'sir qiladi?»
+### «Çet eldan keladigan pul ötkazmalari aholi daromadiga qanday ta'sir qiladi?»
 
-| # | Hujjat | Sahifa | O'xshashlik | Parcha (boshi) |
+| # | Hujjat | Sahifa | Öxşaşlik | Parça (boşi) |
 |---|---|---|---|---|
 | 1 | cbu_pul_kredit_sharhi_2025_q1.pdf | 30 | 84.6% | 2.1.8-rasm. Ko'chmas mulk oldi-sotdi bitimlari sonining o'zgarishi, foizda 2.1.7-rasm. Sohalar kesimida e'lon qilingan bo'sh ish o'rinlari s… |
 | 2 | sies_statistika.pdf | 169 | 84.2% | Ko'rinib turibdiki, bahoning ko'tarilishi bilan sotish hajmi 1000 dan 750 ga tushadi. Bundan tashqari, kompaniya aktivlari qiymati oshadi. S… |
