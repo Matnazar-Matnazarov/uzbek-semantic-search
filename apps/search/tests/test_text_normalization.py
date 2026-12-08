@@ -63,6 +63,8 @@ def test_prepare_for_embedding_transliterates_only_uzbek_cyrillic():
         ("ovšatlanish", "ovqatlanish"),
         ("ªanday", "Qanday"),
         ("invеstitsiyalar", "investitsiyalar"),  # Cyrillic "е" inside a Latin word
+        ("qanday to'lanadiQ Mehnat", "qanday to'lanadi? Mehnat"),
+        ("IQ testi va QQS", "IQ testi va QQS"),
     ],
 )
 def test_legacy_font_glyphs_in_latin_words_are_repaired(broken, fixed):

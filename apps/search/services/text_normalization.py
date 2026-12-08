@@ -71,9 +71,15 @@ def _repair_word(match: re.Match[str]) -> str:
     return word.translate(_LEGACY_LATIN_GLYPHS)
 
 
+# The same legacy fonts render "?" as "Q": "to'lanadiQ", "tushuntiringQ". Uzbek words never
+# end in a capital Q after lower-case letters, so this is safe to restore.
+_LEGACY_QUESTION_MARK_RE = re.compile(r"(?<=[a-z'])Q(?=\s|$|[\d)])")
+
+
 def repair_mixed_script(text: str) -> str:
     """Fix Latin words that contain legacy-font or Cyrillic look-alike characters."""
-    return _WORD_RE.sub(_repair_word, text)
+    text = _WORD_RE.sub(_repair_word, text)
+    return _LEGACY_QUESTION_MARK_RE.sub("?", text)
 
 
 def looks_garbled(text: str) -> bool:
