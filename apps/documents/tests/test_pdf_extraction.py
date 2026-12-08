@@ -74,3 +74,8 @@ def test_running_headers_and_page_numbers_are_removed():
         assert "IQTISODIYOT ASOSLARI" not in page.text
         assert "mazmunli gap" in page.text
         assert page.text.strip().endswith("jumla.")
+
+
+def test_table_of_contents_dot_leaders_are_removed(make_pdf):
+    result = extract_pages(make_pdf(["1.4. Inflyatsion kutilmalar va prognoz ................ 18"]))
+    assert result.pages[0].text == "1.4. Inflyatsion kutilmalar va prognoz 18"

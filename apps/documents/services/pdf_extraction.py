@@ -22,6 +22,8 @@ _EXTRACT_FLAGS = (
 )
 _PAGE_NUMBER_RE = re.compile(r"^[\W_]*(?:\d{1,4}|[ivxlcdm]{1,6})[\W_]*$", re.IGNORECASE)
 _DIGITS_RE = re.compile(r"\d+")
+# Table-of-contents dot leaders ("1.4. Inflyatsiya ............ 18") and similar fillers.
+_LEADER_RE = re.compile(r"(?:\s*[.…·_]\s*){4,}")
 _MAX_FURNITURE_LENGTH = 120
 
 
@@ -94,7 +96,8 @@ def _page_blocks(page: pymupdf.Page) -> list[str]:
         if block[6] != 0:  # 0 = text block, 1 = image block
             continue
         # Lines inside one block belong to the same paragraph.
-        text = collapse_whitespace(normalize_unicode(block[4]).replace("\n", " "))
+        text = normalize_unicode(block[4]).replace("\n", " ")
+        text = collapse_whitespace(_LEADER_RE.sub(" ", text))
         if not text or _PAGE_NUMBER_RE.match(text):
             continue
         blocks.append(text)
