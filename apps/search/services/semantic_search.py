@@ -17,7 +17,11 @@ from pgvector.django import CosineDistance
 
 from apps.documents.models import Document, DocumentChunk
 from apps.search.services.embedding import EmbeddingService, get_embedding_service
-from apps.search.services.highlighting import HighlightedText, highlight_best_sentence
+from apps.search.services.highlighting import (
+    HighlightedText,
+    highlight_best_sentence,
+    unpack_vectors,
+)
 from apps.search.services.text_normalization import collapse_whitespace, normalize_unicode
 
 logger = logging.getLogger(__name__)
@@ -56,13 +60,13 @@ class SearchResponse:
 def clean_query(raw_query: str) -> str:
     query = collapse_whitespace(normalize_unicode(raw_query or "").replace("\n", " "))
     if len(query) < settings.SEARCH_MIN_QUERY_LENGTH:
-        raise InvalidQueryError("So'rov juda qisqa: kamida 2 ta belgi kiriting.")
+        raise InvalidQueryError("Sörov juda qisqa: kamida 2 ta belgi kiriting.")
     if len(query) > settings.SEARCH_MAX_QUERY_LENGTH:
         raise InvalidQueryError(
-            f"So'rov juda uzun: {settings.SEARCH_MAX_QUERY_LENGTH} belgidan oshmasin."
+            f"Sörov juda uzun: {settings.SEARCH_MAX_QUERY_LENGTH} belgidan oşmasin."
         )
     if not any(char.isalnum() for char in query):
-        raise InvalidQueryError("So'rovda kamida bitta harf yoki raqam bo'lishi kerak.")
+        raise InvalidQueryError("Sörovda kamida bitta harf yoki raqam bölişi kerak.")
     return query
 
 
@@ -128,7 +132,7 @@ def semantic_search(
             break
 
     if highlight and response.results:
-        response.results = _with_highlights(response.results, query_vector, service)
+        response.results = _with_highlights(response.results, query_vector)
 
     response.elapsed_ms = (time.perf_counter() - started) * 1000
     logger.info(
@@ -141,18 +145,28 @@ def semantic_search(
     return response
 
 
-def _with_highlights(
-    results: list[SearchResult], query_vector: np.ndarray, embedder: EmbeddingService
-) -> list[SearchResult]:
-    """Attach the sentence most similar to the query; failures never break the search."""
+def _with_highlights(results: list[SearchResult], query_vector: np.ndarray) -> list[SearchResult]:
+    """Attach the sentence most similar to the query; failures never break the search.
+
+    Sentence vectors were stored at indexing time, so this is one small query for the
+    final results and a dot product per result: no model call.
+    """
     try:
-        return [
-            replace(result, highlighted=highlighted)
-            for result, highlighted in zip(
-                results,
-                highlight_best_sentence([r.text for r in results], query_vector, embedder),
-                strict=True,
+        stored = dict(
+            DocumentChunk.objects.filter(id__in=[r.chunk_id for r in results]).values_list(
+                "id", "sentence_embeddings"
             )
+        )
+        return [
+            replace(
+                result,
+                highlighted=highlight_best_sentence(
+                    result.text,
+                    unpack_vectors(stored.get(result.chunk_id), len(query_vector)),
+                    query_vector,
+                ),
+            )
+            for result in results
         ]
     except Exception:
         logger.exception("Sentence highlighting failed; returning plain results")

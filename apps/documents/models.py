@@ -71,6 +71,10 @@ class DocumentChunk(models.Model):
     text = models.TextField()  # original text shown to the user
     token_count = models.PositiveIntegerField()
     embedding = VectorField(dimensions=settings.EMBEDDING_DIMENSION)
+    # Vectors of the chunk's sentences (float16, row-major, one row per sentence of
+    # split_sentences(text)), computed at indexing time so that highlighting the best
+    # sentence of a search result costs a dot product instead of a model call.
+    sentence_embeddings = models.BinaryField(null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ["document_id", "chunk_index"]

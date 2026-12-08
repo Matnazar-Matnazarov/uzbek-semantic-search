@@ -3,6 +3,7 @@ import pytest
 from django.urls import reverse
 
 from apps.documents.models import Document, DocumentChunk
+from apps.search.services.highlighting import pack_vectors, sentence_texts
 from apps.search.services.semantic_search import InvalidQueryError, clean_query, semantic_search
 
 pytestmark = pytest.mark.django_db
@@ -20,10 +21,18 @@ def make_document(name: str, status: str = Document.Status.READY) -> Document:
 
 
 def add_chunk(
-    document: Document, page: int, text: str, embedder, index: int | None = None
+    document: Document,
+    page: int,
+    text: str,
+    embedder,
+    index: int | None = None,
+    with_sentences: bool = True,
 ) -> DocumentChunk:
+    """Store a chunk the way the indexer does (chunk vector + sentence vectors)."""
     vector = embedder.embed_passages([text])[0]
+    sentences = sentence_texts(text) if with_sentences else []
     return DocumentChunk.objects.create(
+        sentence_embeddings=pack_vectors(embedder.embed_passages(sentences)) if sentences else None,
         document=document,
         page_number=page,
         chunk_index=index
@@ -144,9 +153,32 @@ def test_best_sentence_is_highlighted(fake_embedder):
         "Yillik hisobot kengashda tasdiqlandi.",
         fake_embedder,
     )
+    calls_before = len(fake_embedder.encoded_inputs)
     result = semantic_search("inflyatsiya nima", embedder=fake_embedder, highlight=True).results[0]
     marked = [s.text for s in result.highlighted.segments if s.highlighted]
     assert marked == ["Inflyatsiya narxlar o'sishini anglatadi."]
+    # Sentence vectors come from the index: only the query itself was embedded.
+    assert len(fake_embedder.encoded_inputs) == calls_before + 1
+
+
+def test_chunk_without_stored_sentence_vectors_is_shown_plain(fake_embedder):
+    document = make_document("eski.pdf")
+    add_chunk(
+        document,
+        1,
+        "Birinchi gap shu yerda. Inflyatsiya narxlar o'sishini anglatadi.",
+        fake_embedder,
+        with_sentences=False,
+    )
+    result = semantic_search("inflyatsiya", embedder=fake_embedder, highlight=True).results[0]
+    assert result.highlighted is None
+
+
+def test_query_in_reformed_alphabet_finds_classic_text(library, fake_embedder):
+    classic = semantic_search("ish haqi hisoblanadi", embedder=fake_embedder, highlight=False)
+    reformed = semantic_search("iş haqi hisoblanadi", embedder=fake_embedder, highlight=False)
+    assert [r.chunk_id for r in reformed.results] == [r.chunk_id for r in classic.results]
+    assert [r.similarity for r in reformed.results] == [r.similarity for r in classic.results]
 
 
 @pytest.mark.parametrize("query", ["", " ", "a", "?!", "x" * 501])
@@ -179,7 +211,7 @@ def test_htmx_search_returns_fragment_only(client, library, fake_embedder):
 
 def test_search_page_shows_validation_error(client, library):
     response = client.get(reverse("search:index"), {"q": "a"})
-    assert "So&#x27;rov juda qisqa" in response.content.decode()
+    assert "Sörov juda qisqa" in response.content.decode()
 
 
 def test_search_page_without_documents_shows_empty_state(client, fake_embedder):

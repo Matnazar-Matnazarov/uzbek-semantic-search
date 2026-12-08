@@ -13,6 +13,7 @@ import logging
 import time
 from typing import Any
 
+import numpy as np
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
@@ -21,6 +22,7 @@ from apps.documents.models import Document, DocumentChunk
 from apps.documents.services.pdf_extraction import PdfExtractionError, extract_pages
 from apps.search.services.chunking import TextChunker
 from apps.search.services.embedding import EmbeddingService, get_embedding_service
+from apps.search.services.highlighting import pack_vectors, sentence_texts
 
 logger = logging.getLogger(__name__)
 
@@ -79,6 +81,32 @@ def requeue_interrupted_documents() -> int:
     return count
 
 
+def requeue_outdated_documents(model_id: str) -> int:
+    """Queue documents whose vectors were produced by another model for re-indexing.
+
+    Vectors of different models are not comparable, so after EMBEDDING_MODEL or
+    EMBEDDING_ONNX_FILE changes every ready document is indexed again by the worker.
+    """
+    count = (
+        Document.objects.filter(status=Document.Status.READY)
+        .exclude(embedding_model=model_id)
+        .update(status=Document.Status.PENDING, progress=0, updated_at=timezone.now())
+    )
+    if count:
+        logger.warning("Re-queued %d document(s) indexed with another model", count)
+    return count
+
+
+def _sentence_plan(chunks: list[Any]) -> tuple[list[list[str]], list[str]]:
+    """Sentences of every chunk and the unique sentences of the document.
+
+    Overlapping chunks share sentences; each distinct sentence is embedded once.
+    """
+    per_chunk = [sentence_texts(chunk.text) for chunk in chunks]
+    unique = list(dict.fromkeys(sentence for sentences in per_chunk for sentence in sentences))
+    return per_chunk, unique
+
+
 def build_chunker(embedder: EmbeddingService) -> TextChunker:
     return TextChunker(
         count_tokens=embedder.count_tokens,
@@ -104,7 +132,7 @@ def index_document(document_id: int, embedder: EmbeddingService | None = None) -
         extraction = extract_pages(document.file.path)
         chunks = build_chunker(embedder).split_pages(extraction.text_pages)
         if not chunks:
-            raise PdfExtractionError("Hujjatdan qidiruv uchun yaroqli matn parchalari olinmadi.")
+            raise PdfExtractionError("Hujjatdan qidiruv uçun yaroqli matn parçalari olinmadi.")
         _update(
             document_id,
             status=Document.Status.INDEXING,
@@ -115,7 +143,21 @@ def index_document(document_id: int, embedder: EmbeddingService | None = None) -
         def report_progress(done: int, total: int) -> None:
             _update(document_id, progress=int(done * 100 / total))
 
-        vectors = embedder.embed_passages([chunk.text for chunk in chunks], report_progress)
+        # Chunk vectors (for search) and sentence vectors (for highlighting) are
+        # computed in one pass, so the progress bar covers both.
+        per_chunk, unique_sentences = (
+            _sentence_plan(chunks)
+            if settings.SEARCH_HIGHLIGHT_SENTENCES
+            else ([[]] * len(chunks), [])
+        )
+        all_vectors = embedder.embed_passages(
+            [chunk.text for chunk in chunks] + unique_sentences, report_progress
+        )
+        vectors = all_vectors[: len(chunks)]
+        sentence_row = {
+            sentence: all_vectors[len(chunks) + row]
+            for row, sentence in enumerate(unique_sentences)
+        }
 
         with transaction.atomic():
             # Lock the row: a concurrent delete waits for us or we see it is gone.
@@ -132,8 +174,15 @@ def index_document(document_id: int, embedder: EmbeddingService | None = None) -
                         text=chunk.text,
                         token_count=chunk.token_count,
                         embedding=vector,
+                        sentence_embeddings=(
+                            pack_vectors(np.stack([sentence_row[s] for s in sentences]))
+                            if sentences
+                            else None
+                        ),
                     )
-                    for index, (chunk, vector) in enumerate(zip(chunks, vectors, strict=True))
+                    for index, (chunk, vector, sentences) in enumerate(
+                        zip(chunks, vectors, per_chunk, strict=True)
+                    )
                 ],
                 batch_size=_BULK_CREATE_BATCH,
             )
@@ -142,15 +191,16 @@ def index_document(document_id: int, embedder: EmbeddingService | None = None) -
                 status=Document.Status.READY,
                 progress=100,
                 chunk_count=len(chunks),
-                embedding_model=embedder.model_name,
+                embedding_model=embedder.model_id,
                 indexed_at=timezone.now(),
                 error_message="",
             )
         logger.info(
-            "Indexed document %s: %d pages, %d chunks in %.1fs",
+            "Indexed document %s: %d pages, %d chunks, %d sentences in %.1fs",
             document_id,
             extraction.page_count,
             len(chunks),
+            len(unique_sentences),
             time.perf_counter() - started,
         )
     except (Document.DoesNotExist, DocumentDeletedError):
@@ -162,7 +212,7 @@ def index_document(document_id: int, embedder: EmbeddingService | None = None) -
         logger.exception("Indexing of document %s failed", document_id)
         _fail(
             document_id,
-            f"Kutilmagan xatolik yuz berdi ({type(exc).__name__}). Qayta urinib ko'ring.",
+            f"Kutilmagan xatolik yuz berdi ({type(exc).__name__}). Qayta urinib köring.",
         )
     return Document.objects.filter(pk=document_id).first()
 

@@ -5,8 +5,10 @@ from apps.documents.services.indexing import (
     claim_next_document,
     index_document,
     requeue_interrupted_documents,
+    requeue_outdated_documents,
 )
 from apps.documents.services.upload import create_document
+from apps.search.services.highlighting import sentence_texts, unpack_vectors
 
 pytestmark = pytest.mark.django_db
 
@@ -22,7 +24,7 @@ def test_full_pipeline_creates_chunks_with_page_numbers(make_upload, fake_embedd
     assert result.progress == 100
     assert result.page_count == 3
     assert result.pages_without_text == 1
-    assert result.embedding_model == "fake/bag-of-words"
+    assert result.embedding_model == fake_embedder.model_id
     chunks = list(DocumentChunk.objects.filter(document=result).order_by("chunk_index"))
     assert result.chunk_count == len(chunks) >= 2
     assert {c.page_number for c in chunks} == {1, 3}
@@ -111,6 +113,29 @@ def test_claim_takes_oldest_pending_document_once(make_upload):
     assert claim_next_document().pk == first.pk
     assert claim_next_document().pk == second.pk
     assert claim_next_document() is None
+
+
+def test_sentence_vectors_are_stored_for_highlighting(make_upload, fake_embedder):
+    text = (
+        "Ish haqi oyiga bir marta to'lanadi. Mukofot alohida hisoblanadi. Ta'til yiliga beriladi."
+    )
+    document = create_document(make_upload(pages=[text]))
+    index_document(document.pk, fake_embedder)
+    chunk = DocumentChunk.objects.get(document=document)
+    vectors = unpack_vectors(chunk.sentence_embeddings, 384)
+    assert vectors.shape == (len(sentence_texts(chunk.text)), 384)
+
+
+def test_documents_indexed_with_another_model_are_requeued(make_upload, fake_embedder):
+    current = index_document(create_document(make_upload(name="a.pdf")).pk, fake_embedder)
+    old = index_document(
+        create_document(make_upload(name="b.pdf", pages=[PAGE_3])).pk,
+        fake_embedder,
+    )
+    Document.objects.filter(pk=old.pk).update(embedding_model="old/model")
+    assert requeue_outdated_documents(fake_embedder.model_id) == 1
+    assert Document.objects.get(pk=old.pk).status == Document.Status.PENDING
+    assert Document.objects.get(pk=current.pk).status == Document.Status.READY
 
 
 def test_interrupted_documents_are_requeued(make_upload):

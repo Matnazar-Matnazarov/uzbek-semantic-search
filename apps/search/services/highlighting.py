@@ -2,22 +2,21 @@
 
 This uses the same embedding model as the search itself (not keyword matching),
 so the highlighted sentence can contain none of the query words.
+
+The sentence vectors are computed once, at indexing time (``sentence_texts`` and
+``pack_vectors``), and stored next to the chunk. At query time highlighting is a
+dot product over at most a few hundred numbers per result: no model call.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
 import numpy as np
 
 from apps.search.services.chunking import split_sentences
 
-if TYPE_CHECKING:
-    from apps.search.services.embedding import EmbeddingService
-
-MAX_SENTENCES_PER_PASSAGE = 40
+_STORAGE_DTYPE = np.float16  # half the size of float32; plenty for picking the best sentence
 
 
 @dataclass(frozen=True)
@@ -32,28 +31,38 @@ class HighlightedText:
     best_sentence_similarity: float | None
 
 
-def highlight_best_sentence(
-    passages: Sequence[str], query_vector: np.ndarray, embedder: EmbeddingService
-) -> list[HighlightedText]:
-    sentence_lists = [
-        split_sentences(" ".join(p.split()))[:MAX_SENTENCES_PER_PASSAGE] for p in passages
-    ]
-    flat = [sentence for sentences in sentence_lists for sentence in sentences]
-    vectors = embedder.embed_passages(flat) if flat else np.zeros((0, len(query_vector)))
-    scores = vectors @ query_vector if len(flat) else np.zeros(0)
+def sentence_texts(passage: str) -> list[str]:
+    """Sentences of a passage, in the form that is embedded and later highlighted.
 
-    highlighted: list[HighlightedText] = []
-    offset = 0
-    for passage, sentences in zip(passages, sentence_lists, strict=True):
-        passage_scores = scores[offset : offset + len(sentences)]
-        offset += len(sentences)
-        if len(sentences) < 2:
-            # Highlighting the only sentence carries no information.
-            highlighted.append(HighlightedText((Segment(passage, False),), None))
-            continue
-        best = int(np.argmax(passage_scores))
-        segments = tuple(
-            Segment(sentence, index == best) for index, sentence in enumerate(sentences)
-        )
-        highlighted.append(HighlightedText(segments, float(passage_scores[best])))
-    return highlighted
+    Passages with fewer than two sentences return an empty list: highlighting the
+    only sentence would carry no information.
+    """
+    sentences = split_sentences(" ".join(passage.split()))
+    return sentences if len(sentences) >= 2 else []
+
+
+def pack_vectors(vectors: np.ndarray) -> bytes:
+    return np.ascontiguousarray(vectors, dtype=_STORAGE_DTYPE).tobytes()
+
+
+def unpack_vectors(data: bytes | memoryview | None, dimension: int) -> np.ndarray | None:
+    if not data:
+        return None
+    return np.frombuffer(bytes(data), dtype=_STORAGE_DTYPE).reshape(-1, dimension)
+
+
+def highlight_best_sentence(
+    passage: str, sentence_vectors: np.ndarray | None, query_vector: np.ndarray
+) -> HighlightedText | None:
+    """Mark the sentence whose stored vector is closest to the query vector.
+
+    Returns None (plain text) when the passage has no stored sentence vectors or when
+    they do not match its sentences any more (e.g. indexed by an older version).
+    """
+    sentences = sentence_texts(passage)
+    if sentence_vectors is None or not sentences or len(sentences) != len(sentence_vectors):
+        return None
+    scores = sentence_vectors.astype(np.float32) @ query_vector
+    best = int(np.argmax(scores))
+    segments = tuple(Segment(sentence, index == best) for index, sentence in enumerate(sentences))
+    return HighlightedText(segments, float(scores[best]))

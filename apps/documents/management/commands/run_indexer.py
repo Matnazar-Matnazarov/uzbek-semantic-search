@@ -7,6 +7,9 @@ Usage:
 
 from __future__ import annotations
 
+import contextlib
+import ctypes
+import gc
 import logging
 import signal
 import time
@@ -20,10 +23,23 @@ from apps.documents.services.indexing import (
     claim_next_document,
     index_document,
     requeue_interrupted_documents,
+    requeue_outdated_documents,
 )
 from apps.search.services.embedding import get_embedding_service
 
 logger = logging.getLogger(__name__)
+
+
+def release_memory() -> None:
+    """Give memory freed after a document back to the operating system.
+
+    Text extraction and embedding of a large PDF allocate hundreds of MB. glibc keeps
+    freed memory in its heaps, so an idle worker would hold the peak of the largest
+    document forever; malloc_trim returns it. No-op where glibc is not available.
+    """
+    gc.collect()
+    with contextlib.suppress(OSError, AttributeError):
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
 
 
 class Command(BaseCommand):
@@ -44,11 +60,12 @@ class Command(BaseCommand):
                 signal.signal(sig, handler)
 
     def _run(self, once: bool) -> None:
+        embedder = get_embedding_service()
         if not once:
             # Only the long-running worker may assume nothing else is processing documents.
             requeue_interrupted_documents()
-        embedder = get_embedding_service()
-        self.stdout.write(f"Loading embedding model {embedder.model_name} ...")
+            requeue_outdated_documents(embedder.model_id)
+        self.stdout.write(f"Loading embedding model {embedder.model_id} ...")
         embedder.warmup()  # downloads the model on the very first start
         self.stdout.write(self.style.SUCCESS("Indexer is ready."))
 
@@ -60,6 +77,7 @@ class Command(BaseCommand):
                 result = index_document(document.pk, embedder)
                 if result is not None:
                     self.stdout.write(f"  -> {result.status} ({result.chunk_count} chunks)")
+                release_memory()
                 continue
             if once:
                 break
