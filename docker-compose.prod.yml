@@ -1,0 +1,32 @@
+# Production overlay: Caddy serves the app on ports 80/443 (automatic HTTPS when
+# SITE_ADDRESS is a domain name); the Django container is no longer published.
+#
+#   make prod      (or: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d)
+
+services:
+  web:
+    ports: !reset []
+    environment:
+      DJANGO_BEHIND_PROXY: "1"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+      MAX_REQUEST_BODY: ${MAX_REQUEST_BODY:-520MB}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

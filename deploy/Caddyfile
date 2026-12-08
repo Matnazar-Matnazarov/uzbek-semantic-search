@@ -1,0 +1,26 @@
+# Caddy reverse proxy in front of the Django app (used by docker-compose.prod.yml).
+#
+# SITE_ADDRESS decides how the site is served:
+#   :80                plain HTTP on any host name / IP address (no certificate)
+#   search.example.uz  automatic HTTPS: Caddy obtains and renews a Let's Encrypt
+#                      certificate (DNS must point to this server, ports 80/443 open)
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# Up to MAX_FILES_PER_UPLOAD PDFs of MAX_UPLOAD_SIZE_MB each in one form.
+	request_body {
+		max_size {$MAX_REQUEST_BODY}
+	}
+
+	header {
+		-Server
+	}
+
+	reverse_proxy web:8000
+
+	log {
+		output stdout
+		format console
+	}
+}
