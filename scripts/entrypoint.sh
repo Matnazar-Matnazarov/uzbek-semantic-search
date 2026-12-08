@@ -48,7 +48,8 @@ case "$command" in
         ;;
     test)
         wait_for_database
-        exec pytest
+        # /app is read-only for the app user, so pytest cannot write .pytest_cache there.
+        exec pytest -p no:cacheprovider
         ;;
     *)
         exec "$@"
