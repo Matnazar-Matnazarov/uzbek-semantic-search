@@ -60,6 +60,11 @@ if not SECRET_KEY:
     SECRET_KEY = "insecure-development-only-key"
 
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+# The container health check calls http://127.0.0.1:8000/healthz/ from inside the container,
+# so loopback names must stay allowed even when only the public domain is configured.
+for _loopback in ("localhost", "127.0.0.1"):
+    if "*" not in ALLOWED_HOSTS and _loopback not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_loopback)
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 
 INSTALLED_APPS = [
@@ -138,7 +143,10 @@ STORAGES = {
             "django.contrib.staticfiles.storage.StaticFilesStorage"
             if DEBUG
             else "whitenoise.storage.CompressedManifestStaticFilesStorage"
-        )
+        ),
+        # Static files are public: keep them world-readable even though uploads use 0o640.
+        # collectstatic runs as root at build time and the app runs as an unprivileged user.
+        "OPTIONS": {"file_permissions_mode": 0o644, "directory_permissions_mode": 0o755},
     },
 }
 
@@ -195,6 +203,8 @@ CSRF_COOKIE_HTTPONLY = False  # HTMX reads the token from the page, not the cook
 _HTTPS = env_bool("DJANGO_HTTPS", default=False)
 CSRF_COOKIE_SECURE = _HTTPS
 SECURE_SSL_REDIRECT = env_bool("DJANGO_SECURE_SSL_REDIRECT", default=False)
+SECURE_REDIRECT_EXEMPT = [r"^healthz/$"]  # internal plain-HTTP health check
+SESSION_COOKIE_SECURE = _HTTPS  # also used by the cookie-based messages storage
 SECURE_HSTS_SECONDS = env_int("DJANGO_HSTS_SECONDS", 0)
 if env_bool("DJANGO_BEHIND_PROXY", default=False):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
