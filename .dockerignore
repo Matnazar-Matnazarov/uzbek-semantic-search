@@ -10,5 +10,5 @@ venv
 media
 staticfiles
 data
-docs
+docs/screenshots
 *.pdf

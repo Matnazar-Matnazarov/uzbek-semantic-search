@@ -44,7 +44,9 @@ class Command(BaseCommand):
                 signal.signal(sig, handler)
 
     def _run(self, once: bool) -> None:
-        requeue_interrupted_documents()
+        if not once:
+            # Only the long-running worker may assume nothing else is processing documents.
+            requeue_interrupted_documents()
         embedder = get_embedding_service()
         self.stdout.write(f"Loading embedding model {embedder.model_name} ...")
         embedder.warmup()  # downloads the model on the very first start
