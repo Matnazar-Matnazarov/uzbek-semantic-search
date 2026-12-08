@@ -59,7 +59,7 @@ services:
     <<: *app
     command: ["web"]
     ports:
-      - "${APP_PORT:-8000}:8000"
+      - "${APP_BIND:-0.0.0.0}:${APP_PORT:-8000}:8000"
     depends_on:
       setup:
         condition: service_completed_successfully
