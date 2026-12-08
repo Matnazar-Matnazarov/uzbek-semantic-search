@@ -3,20 +3,20 @@
 {% elif response %}
   {% if not response.ready_documents %}
     <div class="empty-state">
-      <p><strong>Qidiruvga tayyor hujjat yo'q.</strong></p>
-      <p class="muted">Avval <a href="{% url 'documents:list' %}">hujjat yuklang</a> va indekslash tugashini kuting.</p>
+      <p><strong>Qidiruvga tayyor hujjat yöq.</strong></p>
+      <p class="muted">Avval <a href="{% url 'documents:list' %}">hujjat yuklang</a> va indekslaş tugaşini kuting.</p>
     </div>
   {% elif not response.results %}
     <div class="empty-state">
       <p><strong>Mos natijalar topilmadi.</strong></p>
-      <p class="muted">So'rovni boshqacha so'zlar bilan yozib ko'ring.</p>
+      <p class="muted">Sörovni boşqaça sözlar bilan yozib köring.</p>
     </div>
   {% else %}
     <header class="results-head">
       <h2>Qidiruv natijalari</h2>
       <p class="muted">
-        «{{ response.query }}» bo'yicha eng yaqin {{ response.results|length }} ta parcha ·
-        {{ response.ready_documents }} ta hujjatdagi {{ response.searched_chunks }} ta parcha orasidan ·
+        «{{ response.query }}» böyiça eng yaqin {{ response.results|length }} ta parça ·
+        {{ response.ready_documents }} ta hujjatdagi {{ response.searched_chunks }} ta parça orasidan ·
         {{ response.elapsed_ms|floatformat:0 }} ms
       </p>
     </header>
@@ -29,19 +29,19 @@
             <a class="result-doc" href="{% url 'documents:pdf' result.document_id %}#page={{ result.page_number }}" target="_blank" rel="noopener">{{ result.document_name }}</a>
             <span class="result-page">Sahifa: {{ result.page_number }}</span>
           </div>
-          <div class="similarity" title="Kosinus o'xshashligi × 100. Bu ehtimollik emas, balki vektorlar yaqinligining o'lchovi.">
-            <span class="similarity-label">O'xshashlik</span>
+          <div class="similarity" title="Kosinus öxşaşligi × 100. Bu ehtimollik emas, balki vektorlar yaqinligining ölçovi.">
+            <span class="similarity-label">Öxşaşlik</span>
             <strong>{{ result.similarity_percent|floatformat:1 }}%</strong>
             <span class="similarity-bar" aria-hidden="true"><span style="width: {{ result.similarity_percent|floatformat:0 }}%"></span></span>
           </div>
         </div>
         <p class="result-text">
-          {% if result.highlighted %}{% for segment in result.highlighted.segments %}{% if segment.highlighted %}<mark title="So'rovga ma'no jihatidan eng yaqin gap">{{ segment.text }}</mark>{% else %}{{ segment.text }}{% endif %} {% endfor %}{% else %}{{ result.text }}{% endif %}
+          {% if result.highlighted %}{% for segment in result.highlighted.segments %}{% if segment.highlighted %}<mark title="Sörovga ma'no jihatidan eng yaqin gap">{{ segment.text }}</mark>{% else %}{{ segment.text }}{% endif %} {% endfor %}{% else %}{{ result.text }}{% endif %}
         </p>
-        <a class="result-open" href="{% url 'documents:pdf' result.document_id %}#page={{ result.page_number }}" target="_blank" rel="noopener">PDF'da {{ result.page_number }}-sahifani ochish ↗</a>
+        <a class="result-open" href="{% url 'documents:pdf' result.document_id %}#page={{ result.page_number }}" target="_blank" rel="noopener">PDF'da {{ result.page_number }}-sahifani oçiş ↗</a>
       </li>
       {% endfor %}
     </ol>
-    <p class="muted small">O'xshashlik foizi — so'rov va matn parchasi vektorlari orasidagi kosinus o'xshashligining 100 ga ko'paytmasi. U ehtimollik emas: natijalarni bir-biri bilan solishtirish uchun ishlating.</p>
+    <p class="muted small">Öxşaşlik foizi — sörov va matn parçasi vektorlari orasidagi kosinus öxşaşligining 100 ga köpaytmasi. U ehtimollik emas: natijalarni bir-biri bilan soliştiriş uçun işlating.</p>
   {% endif %}
 {% endif %}

@@ -80,12 +80,12 @@ def validate_pdf(uploaded: UploadedFile) -> tuple[str, int]:
     """Validate an uploaded file and return ``(sha256, page_count)``."""
     name = uploaded.name or ""
     if not name.lower().endswith(".pdf"):
-        raise UploadRejectedError("Faqat PDF fayllarni yuklash mumkin (.pdf kengaytmasi).")
+        raise UploadRejectedError("Faqat PDF fayllarni yuklaş mumkin (.pdf kengaytmasi).")
     if uploaded.size is None or uploaded.size == 0:
-        raise UploadRejectedError("Fayl bo'sh.")
+        raise UploadRejectedError("Fayl böş.")
     if uploaded.size > settings.MAX_UPLOAD_SIZE:
         raise UploadRejectedError(
-            f"Fayl hajmi {settings.MAX_UPLOAD_SIZE_MB} MB dan oshmasligi kerak."
+            f"Fayl hajmi {settings.MAX_UPLOAD_SIZE_MB} MB dan oşmasligi kerak."
         )
     content_type = (uploaded.content_type or "").split(";")[0].strip().lower()
     if content_type and content_type not in ALLOWED_CONTENT_TYPES:
@@ -99,7 +99,7 @@ def validate_pdf(uploaded: UploadedFile) -> tuple[str, int]:
         raise UploadRejectedError(str(exc)) from exc
     if page_count > settings.MAX_PDF_PAGES:
         raise UploadRejectedError(
-            f"Sahifalar soni {settings.MAX_PDF_PAGES} tadan oshmasligi kerak "
+            f"Sahifalar soni {settings.MAX_PDF_PAGES} tadan oşmasligi kerak "
             f"(faylda {page_count} ta)."
         )
     return _sha256(uploaded), page_count

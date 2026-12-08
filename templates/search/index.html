@@ -3,35 +3,35 @@
 {% block content %}
 <section class="search-hero {% if query %}search-hero-compact{% endif %}">
   {% if not query %}
-  <h1>Hujjatlardan ma'no bo'yicha qidiruv</h1>
-  <p class="muted lead">So'z, ibora yoki to'liq gap yozing. Tizim aynan shu so'zlar bo'lmasa ham, ma'nosi yaqin parchalarni topadi.</p>
+  <h1>Hujjatlardan ma'no böyiça qidiruv</h1>
+  <p class="muted lead">Söz, ibora yoki töliq gap yozing. Tizim aynan şu sözlar bölmasa ham, ma'nosi yaqin parçalarni topadi.</p>
   {% endif %}
 
   <form class="search-form" role="search" method="get" action="{% url 'search:index' %}"
         hx-get="{% url 'search:index' %}" hx-target="#results" hx-push-url="true"
         hx-indicator="#search-indicator" hx-disabled-elt="find button">
-    <label for="q" class="visually-hidden">Qidiruv so'rovi</label>
+    <label for="q" class="visually-hidden">Qidiruv sörovi</label>
     <input type="search" id="q" name="q" value="{{ query }}" maxlength="500" required minlength="2"
-           placeholder="Masalan: ish haqi qanday hisoblanadi" autocomplete="off" autofocus>
-    <button type="submit" class="button button-primary">Ma'lumot izlash</button>
+           placeholder="Masalan: iş haqi qanday hisoblanadi" autocomplete="off" autofocus>
+    <button type="submit" class="button button-primary">Ma'lumot izlaş</button>
   </form>
 
   <p class="search-meta muted">
     {% if stats.ready %}
       <strong>{{ stats.ready }}</strong> ta hujjat qidiruvga tayyor{% if stats.processing %} · {{ stats.processing }} tasi indekslanmoqda{% endif %}.
     {% elif stats.processing %}
-      Hujjatlar indekslanmoqda, birozdan so'ng qidirish mumkin bo'ladi.
+      Hujjatlar indekslanmoqda, birozdan söng qidiriş mumkin böladi.
     {% else %}
-      Hali qidiruvga tayyor hujjat yo'q. <a href="{% url 'documents:list' %}">Hujjat yuklang</a>.
+      Hali qidiruvga tayyor hujjat yöq. <a href="{% url 'documents:list' %}">Hujjat yuklang</a>.
     {% endif %}
   </p>
 
   {% if not query and stats.ready %}
-  <div class="examples" aria-label="Namuna so'rovlar">
+  <div class="examples" aria-label="Namuna sörovlar">
     <span class="muted">Namuna:</span>
-    <a href="?q=Ish+haqi+qanday+hisoblanadi%3F" hx-get="?q=Ish+haqi+qanday+hisoblanadi%3F" hx-target="#results" hx-push-url="true" hx-indicator="#search-indicator">ish haqi qanday hisoblanadi?</a>
-    <a href="?q=Inflyatsiya+nimani+anglatadi%3F" hx-get="?q=Inflyatsiya+nimani+anglatadi%3F" hx-target="#results" hx-push-url="true" hx-indicator="#search-indicator">inflyatsiya nimani anglatadi?</a>
-    <a href="?q=Mehnat+unumdorligi+qanday+aniqlanadi%3F" hx-get="?q=Mehnat+unumdorligi+qanday+aniqlanadi%3F" hx-target="#results" hx-push-url="true" hx-indicator="#search-indicator">mehnat unumdorligi qanday aniqlanadi?</a>
+    {% for example in examples %}
+    <a href="?q={{ example|urlencode }}" hx-get="?q={{ example|urlencode }}" hx-target="#results" hx-push-url="true" hx-indicator="#search-indicator">{{ example }}</a>
+    {% endfor %}
   </div>
   {% endif %}
 </section>

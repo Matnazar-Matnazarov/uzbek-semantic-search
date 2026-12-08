@@ -39,7 +39,7 @@ def test_delete_view_with_htmx_returns_table(
     assert response.status_code == 200
     body = response.content.decode()
     assert 'id="documents-table"' in body
-    assert "o&#x27;chirildi" in body
+    assert "öçirildi" in body
 
 
 def test_delete_requires_post(client, indexed_document):
@@ -79,7 +79,7 @@ def test_document_list_page_renders(client, indexed_document):
     response = client.get(reverse("documents:list"))
     body = response.content.decode()
     assert response.status_code == 200
-    assert "Hujjatlarni yuklash" in body
+    assert "Hujjatlarni yuklaş" in body
     assert indexed_document.original_filename in body
     assert "Qidiruvga tayyor" in body
 

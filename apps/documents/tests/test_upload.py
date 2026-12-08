@@ -42,14 +42,14 @@ def test_upload_view_accepts_multiple_files(client, make_upload):
     )
     assert response.status_code == 200
     assert Document.objects.count() == 2
-    assert "navbatiga qo&#x27;yildi" in response.content.decode()
+    assert "navbatiga qöyildi" in response.content.decode()
 
 
 @pytest.mark.parametrize(
     ("name", "content", "content_type", "message"),
     [
         ("notes.txt", b"%PDF-1.4 fake", "text/plain", "Faqat PDF"),
-        ("hujjat.pdf", b"", "application/pdf", "bo'sh"),
+        ("hujjat.pdf", b"", "application/pdf", "böş"),
         ("hujjat.pdf", b"<html>not a pdf</html>", "application/pdf", "PDF formatiga mos emas"),
         ("hujjat.pdf", b"%PDF-1.7\n\x00\x01 corrupted", "application/pdf", "buzilgan"),
         ("hujjat.pdf", None, "image/png", "PDF emas"),
@@ -64,7 +64,7 @@ def test_invalid_files_are_rejected(make_upload, name, content, content_type, me
 
 def test_too_large_file_is_rejected(make_upload, settings):
     settings.MAX_UPLOAD_SIZE = 100
-    with pytest.raises(UploadRejectedError, match="MB dan oshmasligi"):
+    with pytest.raises(UploadRejectedError, match="MB dan oşmasligi"):
         create_document(make_upload())
 
 

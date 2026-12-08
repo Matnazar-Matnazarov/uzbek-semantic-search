@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Semantik qidiruv{% endblock %} — O'zbekcha hujjatlar</title>
-  <meta name="description" content="O'zbek tilidagi PDF hujjatlar ichidan ma'no bo'yicha qidiruv">
+  <title>{% block title %}Semantik qidiruv{% endblock %} — Özbekça hujjatlar</title>
+  <meta name="description" content="Özbek tilidagi PDF hujjatlar içidan ma'no böyiça qidiruv">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script src="{% static 'js/htmx.min.js' %}" defer></script>
   <script src="{% static 'js/app.js' %}" defer></script>
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
-  <a class="skip-link" href="#main">Asosiy mazmunga o'tish</a>
+  <a class="skip-link" href="#main">Asosiy mazmunga ötiş</a>
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="{% url 'search:index' %}">
         <span class="brand-mark" aria-hidden="true">M</span>
         <span>
           <strong>Ma'no qidiruvi</strong>
-          <small>O'zbekcha PDF hujjatlar bo'yicha semantik qidiruv</small>
+          <small>Özbekça PDF hujjatlar böyiça semantik qidiruv</small>
         </span>
       </a>
       <nav class="main-nav" aria-label="Asosiy menyu">
@@ -35,7 +35,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      Model: <code>{{ EMBEDDING_MODEL }}</code> · serverda lokal ishlaydi, tashqi API va pullik kalit talab qilinmaydi.
+      Model: <code>{{ EMBEDDING_MODEL }}</code> · serverda lokal işlaydi, taşqi API va pullik kalit talab qilinmaydi.
     </div>
   </footer>
 </body>

@@ -14,16 +14,16 @@ TS := $(shell date +%Y%m%d-%H%M%S)
 .PHONY: help init init-prod up prod down restart build logs ps status import evaluate \
         test lint format shell dbshell backup update clean
 
-help: ## Buyruqlar ro'yxati
+help: ## Buyruqlar röyxati
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-init: ## .env yaratish (lokal rejim, maxfiy kalitlar avtomatik)
+init: ## .env yaratiş (lokal rejim, maxfiy kalitlar avtomatik)
 	@sh scripts/configure_env.sh local
 
-init-prod: ## .env ni production uchun sozlash (DOMAIN=... bo'lsa HTTPS)
+init-prod: ## .env ni production uçun sozlaş (DOMAIN=... bölsa HTTPS)
 	@sh scripts/configure_env.sh prod "$(DOMAIN)"
 
-up: init ## Lokal ishga tushirish (build + migratsiya + model)
+up: init ## Lokal işga tuşiriş (build + migratsiya + model)
 	$(COMPOSE) up -d --build --remove-orphans
 	@sh scripts/wait_healthy.sh
 
@@ -31,16 +31,16 @@ prod: init-prod ## Production: Caddy + ilova (make prod DOMAIN=search.example.uz
 	$(COMPOSE) up -d --build --remove-orphans
 	@sh scripts/wait_healthy.sh
 
-down: ## To'xtatish (baza, PDF va model saqlanib qoladi)
+down: ## Töxtatiş (baza, PDF va model saqlanib qoladi)
 	$(COMPOSE) down --remove-orphans
 
-restart: ## web va worker ni qayta ishga tushirish
+restart: ## web va worker ni qayta işga tuşiriş
 	$(COMPOSE) restart web worker
 
-build: ## Docker image'ni qayta yig'ish
+build: ## Docker image'ni qayta yiğiş
 	$(COMPOSE) build setup
 
-logs: ## Loglarni kuzatish (make logs S=worker)
+logs: ## Loglarni kuzatiş (make logs S=worker)
 	$(COMPOSE) logs -f --tail 100 $(S)
 
 ps: ## Servislar holati
@@ -48,24 +48,24 @@ ps: ## Servislar holati
 
 status: ps
 
-import: ## Papkadagi barcha PDF'larni import qilish (make import PDF_DIR=./data/pdfs)
+import: ## Papkadagi barça PDF'larni import qiliş (make import PDF_DIR=./data/pdfs)
 	@test -d "$(PDF_DIR)" || { echo "Papka topilmadi: $(PDF_DIR)"; exit 1; }
 	$(COMPOSE) exec -T web rm -rf /tmp/import-pdfs
 	$(COMPOSE) cp "$(PDF_DIR)/." web:/tmp/import-pdfs
 	$(COMPOSE) exec -T web python manage.py import_pdfs /tmp/import-pdfs
 	$(COMPOSE) exec -T web rm -rf /tmp/import-pdfs
 
-evaluate: ## Qidiruv sifatini baholash (docs/evaluation/queries.txt)
+evaluate: ## Qidiruv sifatini baholaş (docs/evaluation/queries.txt)
 	$(COMPOSE) exec -T web python manage.py evaluate_search docs/evaluation/queries.txt \
 		--top 10 --gold docs/evaluation/gold.json
 
-test: ## Testlarni Docker ichida ishga tushirish
+test: ## Testlarni Docker içida işga tuşiriş
 	$(COMPOSE) --profile test run --rm --build test
 
-lint: ## Ruff tekshiruvi (lokal uv kerak)
+lint: ## Ruff tekşiruvi (lokal uv kerak)
 	uv run ruff check . && uv run ruff format --check .
 
-format: ## Kodni formatlash (lokal uv kerak)
+format: ## Kodni formatlaş (lokal uv kerak)
 	uv run ruff format . && uv run ruff check --fix .
 
 shell: ## Django shell
@@ -86,7 +86,7 @@ update: ## git pull + qayta build (joriy rejim saqlanadi)
 	$(COMPOSE) up -d --build --remove-orphans
 	@sh scripts/wait_healthy.sh
 
-clean: ## DIQQAT: konteynerlar va BARCHA ma'lumotlarni o'chirish
+clean: ## DIQQAT: konteynerlar va BARÇA ma'lumotlarni öçiriş
 	@printf "Baza, yuklangan PDF'lar va model keshi butunlay o'chiriladi. Davom etilsinmi? [y/N] "; \
 		read answer; [ "$$answer" = "y" ] || { echo "Bekor qilindi."; exit 1; }
 	$(COMPOSE) --profile test down -v --remove-orphans

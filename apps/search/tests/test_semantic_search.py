@@ -216,4 +216,4 @@ def test_search_page_shows_validation_error(client, library):
 
 def test_search_page_without_documents_shows_empty_state(client, fake_embedder):
     response = client.get(reverse("search:index"), {"q": "ish haqi"})
-    assert "Qidiruvga tayyor hujjat yo" in response.content.decode()
+    assert "Qidiruvga tayyor hujjat yöq" in response.content.decode()

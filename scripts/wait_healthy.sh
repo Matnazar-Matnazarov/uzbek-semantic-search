@@ -8,7 +8,7 @@ get_var() {
 
 timeout="${WAIT_TIMEOUT:-900}"
 elapsed=0
-printf "Ilova ishga tushishi kutilmoqda"
+printf "Ilova işga tuşişi kutilmoqda"
 while :; do
     container="$(docker compose ps -q web 2>/dev/null || true)"
     if [ -n "$container" ]; then
@@ -17,7 +17,7 @@ while :; do
     fi
     if [ "$elapsed" -ge "$timeout" ]; then
         echo
-        echo "web ${timeout} soniyada tayyor bo'lmadi. Loglar: docker compose logs setup web" >&2
+        echo "web ${timeout} soniyada tayyor bölmadi. Loglar: docker compose logs setup web" >&2
         exit 1
     fi
     printf "."

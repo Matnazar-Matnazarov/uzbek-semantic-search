@@ -6,9 +6,9 @@
   <p class="library-summary">
     Jami: <strong>{{ stats.total }}</strong> ta hujjat ·
     qidiruvga tayyor: <strong>{{ stats.ready }}</strong>
-    {% if stats.processing %}· indekslash jarayonida: <strong>{{ stats.processing }}</strong>{% endif %}
+    {% if stats.processing %}· indekslaş jarayonida: <strong>{{ stats.processing }}</strong>{% endif %}
     {% if stats.failed %}· xatolik: <strong>{{ stats.failed }}</strong>{% endif %}
-    {% if stats.chunks %}· matn parchalari: <strong>{{ stats.chunks|intcomma }}</strong>{% endif %}
+    {% if stats.chunks %}· matn parçalari: <strong>{{ stats.chunks|intcomma }}</strong>{% endif %}
   </p>
 
   {% if documents %}
@@ -32,7 +32,7 @@
             {% if doc.status == "failed" and doc.error_message %}
               <p class="doc-note doc-note-error">{{ doc.error_message }}</p>
             {% elif doc.is_ready and doc.pages_without_text %}
-              <p class="doc-note">{{ doc.pages_without_text }} ta sahifada matn topilmadi (rasm yoki skaner bo'lishi mumkin) — bu sahifalar qidiruvda qatnashmaydi.</p>
+              <p class="doc-note">{{ doc.pages_without_text }} ta sahifada matn topilmadi (rasm yoki skaner bölişi mumkin) — bu sahifalar qidiruvda qatnaşmaydi.</p>
             {% endif %}
           </td>
           <td class="num">{{ doc.file_size|filesizeformat }}</td>
@@ -41,12 +41,12 @@
           <td>
             <span class="status status-{{ doc.status }}">{% if doc.is_ready %}Qidiruvga tayyor{% else %}{{ doc.get_status_display }}{% endif %}</span>
             {% if doc.status == "indexing" %}
-              <div class="progress" role="progressbar" aria-valuenow="{{ doc.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Indekslash jarayoni">
+              <div class="progress" role="progressbar" aria-valuenow="{{ doc.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Indekslaş jarayoni">
                 <span style="width: {{ doc.progress }}%"></span>
               </div>
               <small class="muted">{{ doc.progress }}%</small>
             {% elif doc.is_ready %}
-              <small class="muted">{{ doc.chunk_count }} ta parcha</small>
+              <small class="muted">{{ doc.chunk_count }} ta parça</small>
             {% endif %}
           </td>
           <td class="actions">
@@ -54,14 +54,14 @@
             <form method="post" action="{% url 'documents:reindex' doc.pk %}"
                   hx-post="{% url 'documents:reindex' doc.pk %}" hx-target="#documents-table" hx-swap="outerHTML">
               {% csrf_token %}
-              <button type="submit" class="button button-small">Qayta indekslash</button>
+              <button type="submit" class="button button-small">Qayta indekslaş</button>
             </form>
             {% endif %}
             <form method="post" action="{% url 'documents:delete' doc.pk %}"
                   hx-post="{% url 'documents:delete' doc.pk %}" hx-target="#documents-table" hx-swap="outerHTML"
-                  hx-confirm="«{{ doc.original_filename }}» hujjati va uning barcha indekslari o'chirilsinmi?">
+                  hx-confirm="«{{ doc.original_filename }}» hujjati va uning barça indekslari öçirilsinmi?">
               {% csrf_token %}
-              <button type="submit" class="button button-small button-danger">O'chirish</button>
+              <button type="submit" class="button button-small button-danger">Öçiriş</button>
             </form>
           </td>
         </tr>
@@ -72,7 +72,7 @@
   {% else %}
   <div class="empty-state">
     <p><strong>Hali hujjat yuklanmagan.</strong></p>
-    <p class="muted">Yuqoridagi shakl orqali bir yoki bir nechta PDF faylni yuklang.</p>
+    <p class="muted">Yuqoridagi şakl orqali bir yoki bir neçta PDF faylni yuklang.</p>
   </div>
   {% endif %}
 </div>

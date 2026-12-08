@@ -57,7 +57,7 @@ class Command(BaseCommand):
             )
 
             markdown.append(f"### «{query}»\n")
-            markdown.append("| # | Hujjat | Sahifa | O'xshashlik | Parcha (boshi) |")
+            markdown.append("| # | Hujjat | Sahifa | Öxşaşlik | Parça (boşi) |")
             markdown.append("|---|---|---|---|---|")
             for r in results[:top]:
                 excerpt = r["excerpt"][:140].replace("|", "\\|")

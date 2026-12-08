@@ -56,13 +56,13 @@ esac
 case "$mode" in
     local)
         set_var COMPOSE_FILE "docker-compose.yml"
-        echo "Rejim: lokal (ilova to'g'ridan-to'g'ri APP_PORT=$(get_var APP_PORT) portida)."
+        echo "Rejim: lokal (ilova töğridan-töğri APP_PORT=$(get_var APP_PORT) portida)."
         ;;
     prod)
         set_var COMPOSE_FILE "docker-compose.yml:docker-compose.prod.yml"
         if [ -n "$domain" ]; then
             if ! printf '%s' "$domain" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$'; then
-                echo "Noto'g'ri domen: $domain (masalan: search.example.uz)" >&2
+                echo "Notöğri domen: $domain (masalan: search.example.uz)" >&2
                 exit 1
             fi
             set_var SITE_ADDRESS "$domain"
@@ -76,7 +76,7 @@ case "$mode" in
         fi
         ;;
     *)
-        echo "Foydalanish: $0 local | prod [domen]" >&2
+        echo "Foydalaniş: $0 local | prod [domen]" >&2
         exit 2
         ;;
 esac

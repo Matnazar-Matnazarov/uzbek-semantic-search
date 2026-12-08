@@ -76,7 +76,7 @@ def _open(source: str | Path | bytes) -> pymupdf.Document:
         raise PdfExtractionError("PDF parol bilan himoyalangan. Parolsiz nusxasini yuklang.")
     if document.page_count == 0:
         document.close()
-        raise PdfExtractionError("PDF faylda birorta ham sahifa yo'q.")
+        raise PdfExtractionError("PDF faylda birorta ham sahifa yöq.")
     return document
 
 
@@ -149,8 +149,8 @@ def extract_pages(source: str | Path | bytes) -> ExtractionResult:
     if not result.text_pages:
         if any(page.has_images for page in result.pages):
             raise PdfExtractionError(
-                "PDF ichida ajratib olinadigan matn yo'q: hujjat skanerlangan (rasm) "
-                "ko'rinishida. OCR hozircha qo'llab-quvvatlanmaydi."
+                "PDF içida ajratib olinadigan matn yöq: hujjat skanerlangan (rasm) "
+                "körinişida. OCR hozirça qöllab-quvvatlanmaydi."
             )
         raise PdfExtractionError("PDF faylda ajratib olinadigan matn topilmadi.")
     return result

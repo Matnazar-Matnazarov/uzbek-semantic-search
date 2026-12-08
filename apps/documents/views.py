@@ -38,8 +38,7 @@ def document_list(request: HttpRequest) -> HttpResponse:
                 else:
                     messages.success(
                         request,
-                        f"«{document.original_filename}» yuklandi va "
-                        "indekslash navbatiga qo'yildi.",
+                        f"«{document.original_filename}» yuklandi va indekslaş navbatiga qöyildi.",
                     )
             return redirect("documents:list")
     else:
@@ -58,7 +57,7 @@ def document_delete(request: HttpRequest, pk: int) -> HttpResponse:
     document = get_object_or_404(Document, pk=pk)
     name = document.original_filename
     delete_document(document)
-    messages.success(request, f"«{name}» hujjati o'chirildi.")
+    messages.success(request, f"«{name}» hujjati öçirildi.")
     if _is_htmx(request):
         return render(request, "documents/_table.html", _table_context())
     return redirect("documents:list")
@@ -68,11 +67,9 @@ def document_delete(request: HttpRequest, pk: int) -> HttpResponse:
 def document_reindex(request: HttpRequest, pk: int) -> HttpResponse:
     document = get_object_or_404(Document, pk=pk)
     if request_reindex(document):
-        messages.info(
-            request, f"«{document.original_filename}» qayta indekslash navbatiga qo'yildi."
-        )
+        messages.info(request, f"«{document.original_filename}» qayta indekslaş navbatiga qöyildi.")
     else:
-        messages.warning(request, "Hujjat hozir qayta ishlanmoqda, keyinroq urinib ko'ring.")
+        messages.warning(request, "Hujjat hozir qayta işlanmoqda, keyinroq urinib köring.")
     if _is_htmx(request):
         return render(request, "documents/_table.html", _table_context())
     return redirect("documents:list")

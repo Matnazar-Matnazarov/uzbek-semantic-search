@@ -20,7 +20,7 @@ class MultiplePdfField(forms.FileField):
             raise forms.ValidationError("Kamida bitta PDF faylni tanlang.", code="required")
         if len(files) > settings.MAX_FILES_PER_UPLOAD:
             raise forms.ValidationError(
-                f"Bir martada {settings.MAX_FILES_PER_UPLOAD} tadan ko'p fayl yuklab bo'lmaydi.",
+                f"Bir martada {settings.MAX_FILES_PER_UPLOAD} tadan köp fayl yuklab bölmaydi.",
                 code="too_many",
             )
         return [super(MultiplePdfField, self).clean(f, initial) for f in files]
