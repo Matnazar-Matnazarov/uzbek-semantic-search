@@ -1,18 +1,18 @@
 # Texnik qarorlar
 
-Har bir muhim qaror uchun: **tanlangan yondashuv**, **sabab**, **ko'rib chiqilgan muqobillar** va **murosalar** (trade-off) keltirilgan. Qarorlar loyihaning haqiqiy hajmidan kelib chiqib qabul qilingan: 6–7 ta PDF, har biri 5–100 sahifa, ya'ni bir necha ming matn parchasi va bitta server.
+Har bir muhim qaror uçun: **tanlangan yondaşuv**, **sabab**, **körib çiqilgan muqobillar** va **murosalar** (trade-off) keltirilgan. Qarorlar loyihaning haqiqiy hajmidan kelib çiqib qabul qilingan: 6–7 ta PDF, har biri 5–100 sahifa, ya'ni bir neça ming matn parçasi va bitta server.
 
 ---
 
 ## 1. Nega Django?
 
-**Tanlov.** Django 5.2 LTS, Django ORM, Django Templates va interaktivlik uchun HTMX.
+**Tanlov.** Django 5.2 LTS, Django ORM, Django Templates va interaktivlik uçun HTMX.
 
-**Sabab.** Topshiriq Django'ni talab qiladi, lekin bu tanlov o'z-o'zidan ham to'g'ri: fayl yuklash, formalar, CSRF himoyasi, migratsiyalar, shablonlar va test vositalari tayyor holda keladi. 5.2 — uzoq muddat qo'llab-quvvatlanadigan (LTS) versiya, ya'ni serverda yillar davomida xavfsizlik yangilanishlarini oladi.
+**Sabab.** Topşiriq Django'ni talab qiladi, lekin bu tanlov öz-özidan ham töğri: fayl yuklaş, formalar, CSRF himoyasi, migratsiyalar, şablonlar va test vositalari tayyor holda keladi. 5.2 — uzoq muddat qöllab-quvvatlanadigan (LTS) versiya, ya'ni serverda yillar davomida xavfsizlik yangilanişlarini oladi.
 
 **Muqobillar.** FastAPI + alohida frontend (React/Vue); Django REST Framework + SPA.
 
-**Murosalar.** SPA ko'proq interaktiv bo'lardi, lekin ikkinchi build tizimi, API qatlami va qo'shimcha kod kerak bo'lardi. HTMX bilan sahifa server tomonda render qilinadi, kerakli joylar (qidiruv natijalari, holat jadvali) esa qisman yangilanadi. JavaScript o'chirilgan bo'lsa ham asosiy funksiyalar ishlaydi.
+**Murosalar.** SPA köproq interaktiv bölardi, lekin ikkinçi build tizimi, API qatlami va qöşimça kod kerak bölardi. HTMX bilan sahifa server tomonda render qilinadi, kerakli joylar (qidiruv natijalari, holat jadvali) esa qisman yangilanadi. JavaScript öçirilgan bölsa ham asosiy funksiyalar işlaydi.
 
 ---
 
@@ -20,15 +20,15 @@ Har bir muhim qaror uchun: **tanlangan yondashuv**, **sabab**, **ko'rib chiqilga
 
 **Tanlov.** PostgreSQL 17.
 
-**Sabab.** Hujjatlar metama'lumotlari, matn parchalari va vektorlar bitta tranzaksion bazada turadi. Natijada:
-- hujjat o'chirilganda parchalar `ON DELETE CASCADE` orqali avtomatik o'chadi;
-- qayta indekslashda eski va yangi parchalar bitta tranzaksiyada almashtiriladi;
-- navbat uchun `SELECT ... FOR UPDATE SKIP LOCKED` dan foydalanish mumkin (alohida broker kerak emas);
-- zaxira nusxa olish bitta `pg_dump` bilan bajariladi.
+**Sabab.** Hujjatlar metama'lumotlari, matn parçalari va vektorlar bitta tranzaksion bazada turadi. Natijada:
+- hujjat öçirilganda parçalar `ON DELETE CASCADE` orqali avtomatik öçadi;
+- qayta indekslaşda eski va yangi parçalar bitta tranzaksiyada almaştiriladi;
+- navbat uçun `SELECT ... FOR UPDATE SKIP LOCKED` dan foydalaniş mumkin (alohida broker kerak emas);
+- zaxira nusxa oliş bitta `pg_dump` bilan bajariladi.
 
-**Muqobillar.** SQLite (sodda, lekin vektor qidiruvi va parallel yozish uchun noqulay); MySQL.
+**Muqobillar.** SQLite (sodda, lekin vektor qidiruvi va parallel yoziş uçun noqulay); MySQL.
 
-**Murosalar.** Alohida servis (konteyner) kerak bo'ladi, lekin Docker Compose buni foydalanuvchidan yashiradi.
+**Murosalar.** Alohida servis (konteyner) kerak böladi, lekin Docker Compose buni foydalanuvçidan yaşiradi.
 
 ---
 
@@ -36,146 +36,155 @@ Har bir muhim qaror uchun: **tanlangan yondashuv**, **sabab**, **ko'rib chiqilga
 
 **Tanlov.** PostgreSQL'ning `vector` kengaytmasi (`pgvector`), `vector(384)` ustuni va kosinus masofasi operatori `<=>`.
 
-**Sabab.** Vektorlar boshqa ma'lumotlar bilan bir joyda saqlanadi: bitta SQL so'rov bilan "faqat `ready` holatdagi hujjatlar parchalari orasidan eng yaqin 60 tasini, hujjat nomi bilan birga" olish mumkin. Ma'lumotlar mosligini (consistency) alohida vektor baza bilan sinxronlash muammosi umuman yo'q.
+**Sabab.** Vektorlar boşqa ma'lumotlar bilan bir joyda saqlanadi: bitta SQL sörov bilan "faqat `ready` holatdagi hujjatlar parçalari orasidan eng yaqin 60 tasini, hujjat nomi bilan birga" oliş mumkin. Ma'lumotlar mosligini (consistency) alohida vektor baza bilan sinxronlaş muammosi umuman yöq.
 
-**ANN indeks qo'yilmagan.** Bizning hajmda (bir necha ming × 384 o'lcham) aniq qidiruv (sequential scan) bir necha millisekund vaqt oladi va 100% aniq (recall = 1). HNSW yoki IVFFlat indeksi faqat yuz minglab parchalarda foyda beradi, lekin taxminiy natija qaytaradi va qo'shimcha sozlash talab qiladi. Hajm o'sganda bitta migratsiya bilan HNSW indeks qo'shish mumkin (`LIMITATIONS.md` ga qarang).
+**ANN indeks qöyilmagan.** Bizning hajmda (bir neça ming × 384 ölçam) aniq qidiruv (sequential scan) bir neça millisekund vaqt oladi va 100% aniq (recall = 1). HNSW yoki IVFFlat indeksi faqat yuz minglab parçalarda foyda beradi, lekin taxminiy natija qaytaradi va qöşimça sozlaş talab qiladi. Hajm ösganda bitta migratsiya bilan HNSW indeks qöşiş mumkin (`LIMITATIONS.md` ga qarang).
 
-**Muqobillar.** FAISS (xotirada, alohida saqlash/sinxronlash kerak), Qdrant/Milvus/Weaviate (qo'shimcha servis), Elasticsearch/OpenSearch (og'ir).
+**Muqobillar.** FAISS (xotirada, alohida saqlaş/sinxronlaş kerak), Qdrant/Milvus/Weaviate (qöşimça servis), Elasticsearch/OpenSearch (oğir).
 
-**Murosalar.** Juda katta hajmlarda maxsus vektor bazalar tezroq. Lekin bu loyiha uchun ular faqat murakkablik qo'shadi.
+**Murosalar.** Juda katta hajmlarda maxsus vektor bazalar tezroq. Lekin bu loyiha uçun ular faqat murakkablik qöşadi.
 
 ---
 
 ## 4. Nega `intfloat/multilingual-e5-small`?
 
-**Tanlov.** `intfloat/multilingual-e5-small`: 12 qatlamli, 384 o'lchamli vektor, ~118 mln parametr, fayl hajmi ~470 MB, maksimal kirish uzunligi 512 token. Model `.env` dagi `EMBEDDING_MODEL` orqali almashtiriladi.
+**Tanlov.** `intfloat/multilingual-e5-small`: 12 qatlamli, 384 ölçamli vektor, ~118 mln parametr, fayl hajmi ~470 MB, maksimal kiriş uzunligi 512 token. Model `.env` dagi `EMBEDDING_MODEL` orqali almaştiriladi.
 
 **Sabab.**
-- **Ko'p tilli**: 100 dan ortiq til, jumladan o'zbek tilidagi matnlar (mC4, Wikipedia va boshqalar) asosida o'qitilgan XLM-RoBERTa tokenizatoriga ega.
-- **Retrieval uchun o'qitilgan**: E5 modellari aynan "so'rov → mos parcha" vazifasi uchun kontrastiv usulda o'qitilgan (`query:` / `passage:` prefikslari bilan). Oddiy "gaplar o'xshashligi" modellaridan farqli o'laroq, qisqa so'rov va uzun parcha o'rtasidagi assimetriyani yaxshi biladi.
-- **CPU'da ishlaydi**: kichik model. O'lchangan (noutbuk protsessori Intel i5-10210U): model 2.3 s da yuklanadi, so'rov embedding'i va pgvector qidiruvi birgalikda ~25 ms, 713 sahifali to'plam (2032 parcha) 2.7–3.5 daqiqada indekslanadi.
-- **Litsenziya**: MIT — tijoriy foydalanishga ruxsat beradi, pullik API kerak emas.
+- **Köp tilli**: 100 dan ortiq til, jumladan özbek tilidagi matnlar (mC4, Wikipedia va boşqalar) asosida öqitilgan XLM-RoBERTa tokenizatoriga ega.
+- **Retrieval uçun öqitilgan**: E5 modellari aynan "sörov → mos parça" vazifasi uçun kontrastiv usulda öqitilgan (`query:` / `passage:` prefikslari bilan). Oddiy "gaplar öxşaşligi" modellaridan farqli ölaroq, qisqa sörov va uzun parça örtasidagi assimetriyani yaxşi biladi.
+- **CPU'da işlaydi**: kiçik model. Ölçangan (noutbuk protsessori Intel i5-10210U): model ~1 s da yuklanadi, sörov embedding'i ~10 ms, jarayon xotirasi ~0.6 GB. Barça ölçovlar: [PERFORMANCE.md](PERFORMANCE.md).
+- **Litsenziya**: MIT — tijoriy foydalanişga ruxsat beradi, pullik API kerak emas.
 
 **Muqobillar.**
-| Model | O'lcham | Izoh |
+| Model | Ölçam | Izoh |
 |---|---|---|
 | `multilingual-e5-base` | 768 | Sifati biroz yuqori, lekin 2–3 baravar sekin va ~1.1 GB. |
-| `multilingual-e5-large` / `bge-m3` | 1024 | Eng yaxshi sifat, lekin CPU'da sekin (~2.2 GB). Kuchli server yoki GPU bo'lsa tavsiya qilinadi. |
-| `paraphrase-multilingual-MiniLM-L12-v2` | 384 | Tezroq, lekin retrieval uchun emas, gaplar o'xshashligi uchun o'qitilgan; o'zbek tilida zaifroq. |
-| OpenAI / Gemini embedding API | — | Shartga ko'ra taqiqlangan (pullik kalit, ma'lumot tashqariga chiqadi). |
+| `multilingual-e5-large` / `bge-m3` | 1024 | Eng yaxşi sifat, lekin CPU'da sekin (~2.2 GB). Kuçli server yoki GPU bölsa tavsiya qilinadi. |
+| `paraphrase-multilingual-MiniLM-L12-v2` | 384 | Tezroq, lekin retrieval uçun emas, gaplar öxşaşligi uçun öqitilgan; özbek tilida zaifroq. |
+| OpenAI / Gemini embedding API | — | Şartga köra taqiqlangan (pullik kalit, ma'lumot taşqariga çiqadi). |
 
-**Murosalar.** Kichik model o'zbek tilining nozik jihatlarini (morfologiya, sinonimlar, terminlar) katta modellar darajasida tushunmaydi. Natijalar bo'limida bu ochiq ko'rsatilgan. Model boshqa 384 o'lchamli model bilan faqat `.env` orqali almashtiriladi. Boshqa o'lchamli model uchun `vector(384)` ustunini migratsiya bilan o'zgartirish va hujjatlarni qayta indekslash kerak. Ilova ishga tushganda model o'lchamini tekshiradi va mos kelmasa aniq xato beradi.
-
----
-
-## 5. Nega kosinus o'xshashligi?
-
-**Tanlov.** Kosinus o'xshashligi; vektorlar L2 bo'yicha normallanadi, pgvector'da `<=>` (kosinus masofasi) operatori ishlatiladi.
-
-**Sabab.** E5 modellari kosinus o'xshashligi bilan o'qitilgan, shuning uchun model uchun "yaqinlik" aynan shu o'lchov bilan ifodalanadi. Kosinus vektor uzunligiga bog'liq emas, faqat yo'nalishni solishtiradi: uzun va qisqa parchalar teng sharoitda solishtiriladi. Normallangan vektorlar uchun kosinus = skalyar ko'paytma.
-
-**Muqobillar.** Evklid masofasi (L2), skalyar ko'paytma (inner product).
-
-**Murosalar.** Normallangan vektorlar uchun uchala o'lchov bir xil tartib beradi. Kosinus esa eng tushunarlisi va [-1, 1] oralig'ida chegaralangan. Foiz ko'rinishida ko'rsatish oson, lekin bu foiz ehtimollik emas (batafsil: `SEARCH_ALGORITHM.md`).
+**Murosalar.** Kiçik model özbek tilining nozik jihatlarini (morfologiya, sinonimlar, terminlar) katta modellar darajasida tuşunmaydi. Natijalar bölimida bu oçiq körsatilgan. Model boşqa 384 ölçamli model bilan faqat `.env` orqali almaştiriladi. Boşqa ölçamli model uçun `vector(384)` ustunini migratsiya bilan özgartiriş va hujjatlarni qayta indekslaş kerak. Ilova işga tuşganda model ölçamini tekşiradi va mos kelmasa aniq xato beradi.
 
 ---
 
-## 6. Nega chunking (parchalarga bo'lish)?
+## 5. Nega kosinus öxşaşligi?
 
-**Tanlov.** Har bir sahifa matni gaplar chegarasida ~256 tokengacha bo'lgan parchalarga bo'linadi. Ketma-ket parchalar ~50 token (oxirgi 1–2 gap) bilan ustma-ust tushadi (overlap). Parcha hech qachon ikki sahifani aralashtirmaydi.
+**Tanlov.** Kosinus öxşaşligi; vektorlar L2 böyiça normallanadi, pgvector'da `<=>` (kosinus masofasi) operatori işlatiladi.
+
+**Sabab.** E5 modellari kosinus öxşaşligi bilan öqitilgan, şuning uçun model uçun "yaqinlik" aynan şu ölçov bilan ifodalanadi. Kosinus vektor uzunligiga boğliq emas, faqat yönalişni soliştiradi: uzun va qisqa parçalar teng şaroitda soliştiriladi. Normallangan vektorlar uçun kosinus = skalyar köpaytma.
+
+**Muqobillar.** Evklid masofasi (L2), skalyar köpaytma (inner product).
+
+**Murosalar.** Normallangan vektorlar uçun uçala ölçov bir xil tartib beradi. Kosinus esa eng tuşunarlisi va [-1, 1] oraliğida çegaralangan. Foiz körinişida körsatiş oson, lekin bu foiz ehtimollik emas (batafsil: `SEARCH_ALGORITHM.md`).
+
+---
+
+## 6. Nega chunking (parçalarga böliş)?
+
+**Tanlov.** Har bir sahifa matni gaplar çegarasida ~256 tokengaça bölgan parçalarga bölinadi. Ketma-ket parçalar ~50 token (oxirgi 1–2 gap) bilan ustma-ust tuşadi (overlap). Parça heç qaçon ikki sahifani aralaştirmaydi.
 
 **Sabab.**
-- Model 512 tokendan keyingi matnni **kesib tashlaydi**: butun sahifani yoki hujjatni bitta vektorga aylantirish ma'lumot yo'qolishiga olib keladi.
-- Bitta vektor ko'p mavzuni o'z ichiga olsa, ma'nosi "xiralashadi". Qisqaroq parcha esa aniq bir fikrni ifodalaydi.
-- Natija aniq sahifaga bog'lanishi kerak (topshiriq talabi).
-- Overlap chegarada bo'lingan fikr hech bo'lmaganda bitta parchada to'liq turishini ta'minlaydi.
-- **Hajm o'lchab tanlangan.** Dastlab 380/60 ishlatilgan. Real hujjatlarda 200/40, 256/50 va 380/60 solishtirilganda 256/50 eng yaxshi MRR berdi (0.542; 380/60 da 0.468, 200/40 da 0.301). Jadval: [SEARCH_ALGORITHM.md](SEARCH_ALGORITHM.md#3-chunking-parchalarga-bolish).
+- Model 512 tokendan keyingi matnni **kesib taşlaydi**: butun sahifani yoki hujjatni bitta vektorga aylantiriş ma'lumot yöqolişiga olib keladi.
+- Bitta vektor köp mavzuni öz içiga olsa, ma'nosi "xiralaşadi". Qisqaroq parça esa aniq bir fikrni ifodalaydi.
+- Natija aniq sahifaga boğlanişi kerak (topşiriq talabi).
+- Overlap çegarada bölingan fikr heç bölmaganda bitta parçada töliq turişini ta'minlaydi.
+- **Hajm ölçab tanlangan.** Dastlab 380/60 işlatilgan. Real hujjatlarda 200/40, 256/50 va 380/60 soliştirilganda 256/50 eng yaxşi MRR berdi (0.542; 380/60 da 0.468, 200/40 da 0.301). Jadval: [SEARCH_ALGORITHM.md](SEARCH_ALGORITHM.md#3-chunking-parçalarga-böliş).
 
-**Token hisobi taxminiy emas.** Parcha uzunligi modelning o'z tokenizatori (XLM-R SentencePiece) bilan hisoblanadi. O'zbek tilida bir so'z o'rtacha 1.5–2.5 token bo'ladi, shuning uchun "so'zlar soni" bo'yicha hisoblash ishonchsiz.
+**Token hisobi taxminiy emas.** Parça uzunligi modelning öz tokenizatori (XLM-R SentencePiece) bilan hisoblanadi. Özbek tilida bir söz örtaça 1.5–2.5 token böladi, şuning uçun "sözlar soni" böyiça hisoblaş işonçsiz.
 
-**Muqobillar.** Belgilar soni bo'yicha qat'iy bo'lish (gap o'rtasidan kesadi); butun sahifa (512 tokendan oshadi); semantik chunking (har bir gap uchun embedding — indekslashni bir necha barobar sekinlashtiradi).
+**Muqobillar.** Belgilar soni böyiça qat'iy böliş (gap örtasidan kesadi); butun sahifa (512 tokendan oşadi); semantik chunking (har bir gap uçun embedding — indekslaşni bir neça barobar sekinlaştiradi).
 
-**Murosalar.** Sahifalarni aralashtirmaslik sahifa raqamini aniq saqlaydi, lekin sahifa chegarasidan o'tgan fikr ikkiga bo'linadi. Bir sahifadagi ustma-ust parchalar qidiruvda takroriy natija bermasligi uchun har sahifadan faqat eng yaxshi parcha olinadi.
+**Murosalar.** Sahifalarni aralaştirmaslik sahifa raqamini aniq saqlaydi, lekin sahifa çegarasidan ötgan fikr ikkiga bölinadi. Bir sahifadagi ustma-ust parçalar qidiruvda takroriy natija bermasligi uçun har sahifadan faqat eng yaxşi parça olinadi.
 
 ---
 
-## 7. Nega lokal inference?
+## 7. Nega lokal inference va nega ONNX Runtime?
 
-**Tanlov.** Model `sentence-transformers` + PyTorch (CPU build) orqali server ichida ishlaydi. GPU bo'lsa `EMBEDDING_DEVICE=auto` uni avtomatik ishlatadi.
+**Tanlov.** Model server içida, CPU'da işlaydi: model repozitoriysidagi tayyor ONNX nusxasi (`onnx/model.onnx`, `float32`) ONNX Runtime bilan, tokenlaş esa modelning asl SentencePiece fayli bilan. Model fayllari aniq commit böyiça (`EMBEDDING_MODEL_REVISION`) yuklanadi.
 
-**Sabab.** Shartga ko'ra pullik API ishlatilmaydi. Bundan tashqari, hujjatlar tashkilot serveridan tashqariga chiqmaydi (maxfiylik), internetga bog'liqlik yo'q (birinchi yuklashdan keyin `HF_HUB_OFFLINE=1` bilan butunlay oflayn ishlaydi) va so'rov uchun to'lov yo'q.
+**Sabab.** Şartga köra pullik API işlatilmaydi. Bundan taşqari, hujjatlar taşkilot serveridan taşqariga çiqmaydi (maxfiylik), internetga boğliqlik yöq (birinçi yuklaşdan keyin `HF_HUB_OFFLINE=1` bilan butunlay oflayn işlaydi) va sörov uçun tölov yöq.
 
-**Muqobillar.** Tashqi API'lar (taqiqlangan); ONNX Runtime (PyTorch'siz, image kichikroq bo'lardi).
+Dastlab model `sentence-transformers` + PyTorch bilan işlardi. Bizga faqat inference kerak, şuning uçun ONNX Runtime'ga ötildi: vektorlar bir xil (100 ta parçada PyTorch vektorlari bilan kosinus 1.0000, baholaşdagi barça örinlar va MRR özgarmadi), Docker image 2.34 GB dan ~0.7 GB ga, web jarayoni xotirasi ~1.1 GB dan ~0.6 GB ga tuşdi. Tokenizator ham almaştirildi: Hugging Face `tokenizers` `tokenizer.json` uçun ~280 MB, SentencePiece esa ~55 MB oladi.
 
-**Murosalar.** Ilova image'i PyTorch tufayli ~2.3 GB, har bir jarayon (model bilan) ~0.7–1.1 GB RAM egallaydi. Image hajmini kamaytirish uchun PyTorch'ning faqat CPU versiyasi ishlatiladi (CUDA versiyasidan ~5 baravar kichik). ONNX'ga o'tish keyingi optimallashtirish sifatida [LIMITATIONS.md](LIMITATIONS.md) da ko'rsatilgan.
+**Muqobillar.**
+- PyTorch + `sentence-transformers` — eng oddiy, lekin oğir (oldingi versiya).
+- int8 kvantlangan ONNX model — xotira yana ~330 MB kam, indekslaş ~1.5 barobar tez, lekin sinovda MRR 0.542 dan 0.416 ga tuşdi. Sozlama sifatida qoldirilgan (`EMBEDDING_ONNX_FILE`).
+- OpenVINO — Intel protsessorlarida tezroq bölişi mumkin, lekin qöşimça konvertatsiya va kattaroq boğliqlik.
+- Taşqi API'lar — taqiqlangan.
+
+**Murosalar.** Öz pooling kodimiz bor (mean pooling + L2 normallaş, ~10 qator): `sentence-transformers` buni avtomatik qilardi. Bu kod testlarda soxta ONNX sessiyasi bilan tekşiriladi, haqiqiy model bilan esa integratsiya testlari va PyTorch vektorlari bilan soliştiriş orqali. Tokenizator faqat XLM-RoBERTa luğatidagi modellar uçun (barça `multilingual-e5` modellari); boşqa oiladagi model uçun `XlmrTokenizer` ga muqobil yoziş kerak böladi. Batafsil: [PERFORMANCE.md](PERFORMANCE.md).
 
 ---
 
 ## 8. Nega Docker Compose?
 
-**Tanlov.** `docker-compose.yml`: `db`, `setup`, `web`, `worker` servislari; uchta nomlangan volume (`pgdata`, `media`, `hf_cache`). Production uchun `docker-compose.prod.yml` qatlami Caddy'ni qo'shadi. Barcha amallar `Makefile` orqali bitta buyruq bilan bajariladi (`make up`, `make prod`, `make backup` ...).
+**Tanlov.** `docker-compose.yml`: `db`, `setup`, `web`, `worker` servislari; uçta nomlangan volume (`pgdata`, `media`, `hf_cache`). Production uçun `docker-compose.prod.yml` qatlami Caddy'ni qöşadi. Barça amallar `Makefile` orqali bitta buyruq bilan bajariladi (`make up`, `make prod`, `make backup` ...).
 
-**Sabab.** Topshiriq talabi: serverda Python kutubxonalarini yoki bazani qo'lda o'rnatmasdan, bir-ikki buyruq bilan ishga tushirish. Compose:
+**Sabab.** Topşiriq talabi: serverda Python kutubxonalarini yoki bazani qölda örnatmasdan, bir-ikki buyruq bilan işga tuşiriş. Compose:
 - PostgreSQL + pgvector'ni tayyor image sifatida olib keladi;
-- `healthcheck` va `depends_on: condition` orqali ishga tushish tartibini boshqaradi (baza tayyor bo'lmaguncha migratsiya boshlanmaydi);
-- ma'lumotlar, PDF fayllar va model keshini volume'larda saqlaydi.
+- `healthcheck` va `depends_on: condition` orqali işga tuşiş tartibini boşqaradi (baza tayyor bölmagunça migratsiya boşlanmaydi);
+- ma'lumotlar, PDF fayllar va model keşini volume'larda saqlaydi.
 
-**Muqobillar.** Kubernetes (bitta server uchun ortiqcha), systemd + virtualenv (qo'lda o'rnatish talab qiladi), bitta "hammasi ichida" konteyner (jarayonlarni boshqarish qiyin).
+**Muqobillar.** Kubernetes (bitta server uçun ortiqça), systemd + virtualenv (qölda örnatiş talab qiladi), bitta "hammasi içida" konteyner (jarayonlarni boşqariş qiyin).
 
-**Murosalar.** Serverda Docker o'rnatilgan bo'lishi kerak. Bu bitta umumiy talab va boshqa hamma narsa avtomatlashtirilgan.
+**Murosalar.** Serverda Docker örnatilgan bölişi kerak. Bu bitta umumiy talab va boşqa hamma narsa avtomatlaştirilgan.
 
 ### 8.1. Nega Caddy (Nginx emas)?
 
 **Tanlov.** Production rejimida ilova oldida Caddy turadi (`deploy/Caddyfile`, `caddy:2-alpine` image).
 
 **Sabab.**
-- HTTPS sertifikatini Let's Encrypt'dan **avtomatik** oladi va yangilaydi: certbot, cron yoki qo'shimcha konfiguratsiya kerak emas. Domen `SITE_ADDRESS` o'zgaruvchisi orqali beriladi.
-- Konfiguratsiya 20 qatorga yaqin va o'qish oson; HTTP → HTTPS yo'naltirish, HTTP/2 va HTTP/3, siqish (`zstd`/`gzip`) standart holatda yoqilgan.
-- Gunicorn to'g'ridan-to'g'ri internetga chiqmaydi: sekin mijozlar va katta yuklamalarni proxy qabul qiladi, `web` porti esa tashqariga umuman ochilmaydi.
+- HTTPS sertifikatini Let's Encrypt'dan **avtomatik** oladi va yangilaydi: certbot, cron yoki qöşimça konfiguratsiya kerak emas. Domen `SITE_ADDRESS` özgaruvçisi orqali beriladi.
+- Konfiguratsiya 20 qatorga yaqin va öqiş oson; HTTP → HTTPS yönaltiriş, HTTP/2 va HTTP/3, siqiş (`zstd`/`gzip`) standart holatda yoqilgan.
+- Gunicorn töğridan-töğri internetga çiqmaydi: sekin mijozlar va katta yuklamalarni proxy qabul qiladi, `web` porti esa taşqariga umuman oçilmaydi.
 
-**Muqobillar.** Nginx + certbot (ko'proq sozlash va alohida sertifikat yangilash jarayoni); Traefik (Docker label'lari bilan qulay, lekin bitta servis uchun murakkabroq). Serverda Nginx allaqachon bo'lsa, ilovani lokal rejimda ishga tushirib, uning ortiga qo'yish mumkin ([DEPLOYMENT.md](DEPLOYMENT.md#7-boshqa-reverse-proxy-nginx-ortida)).
+**Muqobillar.** Nginx + certbot (köproq sozlaş va alohida sertifikat yangilaş jarayoni); Traefik (Docker label'lari bilan qulay, lekin bitta servis uçun murakkabroq). Serverda Nginx allaqaçon bölsa, ilovani lokal rejimda işga tuşirib, uning ortiga qöyiş mumkin ([DEPLOYMENT.md](DEPLOYMENT.md#7-boşqa-reverse-proxy-nginx-ortida)).
 
-**Murosalar.** Statik fayllarni Caddy emas, WhiteNoise (Django ichida) beradi: bu lokal va production rejimlarida bir xil ishlashini ta'minlaydi; bu hajmdagi ilova uchun tezlik farqi sezilmaydi.
+**Murosalar.** Statik fayllarni Caddy emas, WhiteNoise (Django içida) beradi: bu lokal va production rejimlarida bir xil işlaşini ta'minlaydi; bu hajmdagi ilova uçun tezlik farqi sezilmaydi.
 
 ---
 
 ## 9. Nega Celery + Redis emas, balki ma'lumotlar bazasidagi navbat?
 
-**Tanlov.** Alohida `worker` servisi (`python manage.py run_indexer`) `documents` jadvalining o'zini navbat sifatida ishlatadi: `status='pending'` bo'lgan eng eski hujjat `SELECT ... FOR UPDATE SKIP LOCKED` bilan olinadi.
+**Tanlov.** Alohida `worker` servisi (`python manage.py run_indexer`) `documents` jadvalining özini navbat sifatida işlatadi: `status='pending'` bölgan eng eski hujjat `SELECT ... FOR UPDATE SKIP LOCKED` bilan olinadi.
 
 **Sabab.**
-- Ish hajmi juda kichik: kuniga bir nechta hujjat, har biri bir necha soniyadan bir necha daqiqagacha indekslanadi.
-- Indekslashni web so'rov ichida qilib bo'lmaydi (100 sahifali PDF so'rov vaqtini oshirib yuboradi), shuning uchun fon jarayoni haqiqatan kerak. Lekin buning uchun broker shart emas.
-- Navbat va holat bitta joyda: "hujjat navbatda" va "hujjat holati" hech qachon bir-biridan farq qilmaydi. Celery'da vazifa yo'qolsa yoki ikki marta bajarilsa, bazadagi holat bilan nomuvofiqlik paydo bo'lishi mumkin.
-- Takroriy indekslash oldini olinadi: `SKIP LOCKED` va shartli `UPDATE` ikki marta bosilgan "Qayta indekslash" tugmasini ham, ikki worker'ni ham xavfsiz qiladi.
-- Worker qulab tushsa, qayta ishga tushganda yarim qolgan hujjatlar navbatga qaytariladi.
+- Iş hajmi juda kiçik: kuniga bir neçta hujjat, har biri bir neça soniyadan bir neça daqiqagaça indekslanadi.
+- Indekslaşni web sörov içida qilib bölmaydi (100 sahifali PDF sörov vaqtini oşirib yuboradi), şuning uçun fon jarayoni haqiqatan kerak. Lekin buning uçun broker şart emas.
+- Navbat va holat bitta joyda: "hujjat navbatda" va "hujjat holati" heç qaçon bir-biridan farq qilmaydi. Celery'da vazifa yöqolsa yoki ikki marta bajarilsa, bazadagi holat bilan nomuvofiqlik paydo bölişi mumkin.
+- Takroriy indekslaş oldini olinadi: `SKIP LOCKED` va şartli `UPDATE` ikki marta bosilgan "Qayta indekslaş" tugmasini ham, ikki worker'ni ham xavfsiz qiladi.
+- Worker qulab tuşsa, qayta işga tuşganda yarim qolgan hujjatlar navbatga qaytariladi.
 
-**Muqobillar.** Celery + Redis (2 ta qo'shimcha komponent, monitoring va sozlash); Django-Q / Huey; web jarayonida thread (Gunicorn worker qayta ishga tushsa ish yo'qoladi).
+**Muqobillar.** Celery + Redis (2 ta qöşimça komponent, monitoring va sozlaş); Django-Q / Huey; web jarayonida thread (Gunicorn worker qayta işga tuşsa iş yöqoladi).
 
-**Murosalar.** Polling (har 2 soniyada bo'sh navbatni tekshirish) bazaga juda kichik yuk beradi. Yuqori yuklamada yoki o'nlab worker kerak bo'lsa, Celery'ga o'tish mantiqli bo'ladi; servis qatlami (`index_document`) bunga tayyor — faqat chaqiruvchi o'zgaradi.
+**Murosalar.** Polling (har 2 soniyada böş navbatni tekşiriş) bazaga juda kiçik yuk beradi. Yuqori yuklamada yoki önlab worker kerak bölsa, Celery'ga ötiş mantiqli böladi; servis qatlami (`index_document`) bunga tayyor — faqat çaqiruvçi özgaradi.
 
 ---
 
 ## 10. Nega mikroservislar emas?
 
-**Tanlov.** Bitta Django kod bazasi, ikki jarayon (web va worker) bir xil image'dan ishga tushadi.
+**Tanlov.** Bitta Django kod bazasi, ikki jarayon (web va worker) bir xil image'dan işga tuşadi.
 
-**Sabab.** Embedding, indekslash va qidiruv bir-biriga qattiq bog'liq va bitta ma'lumotlar modelini ishlatadi. Ularni alohida servislarga ajratish tarmoq chaqiruvlari, versiyalar mosligi va deploy murakkabligini qo'shadi, lekin bu hajmda hech qanday foyda bermaydi. Kod esa modullarga ajratilgan (`services/`), shuning uchun kerak bo'lsa, masalan, embedding'ni alohida servisga chiqarish oson.
+**Sabab.** Embedding, indekslaş va qidiruv bir-biriga qattiq boğliq va bitta ma'lumotlar modelini işlatadi. Ularni alohida servislarga ajratiş tarmoq çaqiruvlari, versiyalar mosligi va deploy murakkabligini qöşadi, lekin bu hajmda heç qanday foyda bermaydi. Kod esa modullarga ajratilgan (`services/`), şuning uçun kerak bölsa, masalan, embedding'ni alohida servisga çiqariş oson.
 
-**Murosalar.** Web va worker modelni alohida-alohida xotiraga yuklaydi (o'lchangan: web ~0.7 GB, indekslash paytida worker ~1.1 GB). Bu soddalik uchun maqbul narx.
+**Murosalar.** Web va worker modelni alohida-alohida xotiraga yuklaydi (ölçangan: web ~0.6 GB, worker indekslaş paytida ~1.05 GB gaça). Bu soddalik uçun maqbul narx.
 
 ---
 
-## 11. Qo'shimcha qarorlar
+## 11. Qöşimça qarorlar
 
 | Qaror | Sabab |
 |---|---|
-| Apostroflarni birxillashtirish (`oʻ`, `o‘`, `o’`, `` o` `` → `o'`) | Bir xil so'zning turli yozilishi modelga turli tokenlar bo'lib boradi. Normallashtirish ham parchalarga, ham so'rovga bir xil qo'llanadi. |
-| O'zbek kirill matnini lotinga transliteratsiya qilish (faqat embedding uchun) | Ko'plab rasmiy hujjatlar kirillda. Lotincha so'rov kirillcha parchani (va aksincha) topishi uchun ikkalasi ham bir yozuvga keltiriladi. Matn faqat o'zbekchaga xos harflar (ў, қ, ғ, ҳ) bo'lsa transliteratsiya qilinadi, shuning uchun ruscha matnga tegilmaydi. Foydalanuvchiga asl matn ko'rsatiladi. |
-| Takrorlanuvchi sarlavha/pastki yozuvlarni (running header/footer) va sahifa raqamlarini olib tashlash | Har sahifada takrorlanadigan "kitob nomi" yoki "12" kabi satrlar barcha parchalarga bir xil shovqin qo'shadi va o'xshashlikni sun'iy ravishda oshiradi. |
-| Mundarijadagi nuqta to'ldiruvchilarni (`.......`) olib tashlash | Ular tokenlarni behuda sarflaydi. |
-| Eski shriftlar buzgan harflarni tuzatish (`å→e`, `š→q`, lotin so'z ichidagi kirillcha `е`, `о` ...) va o'qib bo'lmaydigan bloklarni tashlab yuborish | Sinovdagi 2008-yilgi darslikda `mehnat` so'zi `måhnat` bo'lib ajratilgan edi: model bunday so'zni tanimaydi. Ma'nosiz belgilar zanjiri esa har qanday so'rovga tasodifiy yaqin bo'lib qolishi mumkin. |
-| Har sahifadan bitta natija | Ustma-ust parchalar deyarli bir xil; foydalanuvchiga turli joylarni ko'rsatish foydaliroq. Tartib buzilmaydi: har doim eng yuqori ballisi qoladi. |
-| Natija ichidagi eng mos gapni semantik belgilash | Kalit so'zlar bo'yicha emas, aynan shu model bilan har bir gapning so'rovga yaqinligi hisoblanadi. Shuning uchun so'rovdagi so'zlar bo'lmasa ham to'g'ri gap belgilanadi. |
-| SHA-256 bo'yicha dublikat tekshiruvi | Fayl nomi boshqacha bo'lsa ham bir xil fayl ikki marta indekslanmaydi va natijalar ikkilanmaydi. |
-| PDF'ni `id` bo'yicha view orqali berish | Fayl tizimidagi yo'l hech qachon URL'da ko'rinmaydi. Brauzerdagi PDF ko'ruvchi `#page=N` orqali kerakli sahifada ochiladi. |
+| Apostroflarni birxillaştiriş (`oʻ`, `o‘`, `o’`, `` o` `` → `o'`) | Bir xil sözning turli yozilişi modelga turli tokenlar bölib boradi. Normallaştiriş ham parçalarga, ham sörovga bir xil qöllanadi. |
+| Özbek kirill matnini lotinga transliteratsiya qiliş (faqat embedding uçun) | Köplab rasmiy hujjatlar kirillda. Lotinça sörov kirillça parçani (va aksinça) topişi uçun ikkalasi ham bir yozuvga keltiriladi. Matn faqat özbekçaga xos harflar (ў, қ, ғ, ҳ) bölsa transliteratsiya qilinadi, şuning uçun rusça matnga tegilmaydi. Foydalanuvçiga asl matn körsatiladi. |
+| Yangi alifbo (Ö, Ğ, Ş, Ç) harflarini klassik lotinga ögiriş (faqat embedding uçun) | 2026-yilda qabul qilingan alifboda yozilgan PDF va sörovlar paydo böladi, model esa klassik yozuvda öqitilgan (`Ish` — bitta token, `Iş` — ikki bölak). Ögiriş 1:1 (`ö→o'`, `ğ→g'`, `ş→sh`, `ç→ch`, katta harflar ham), şuning uçun «Iş haqi», «Ish haqi» va «Иш ҳақи» bir xil vektor beradi. Bu harflar rusça va inglizça matnda uçramaydi. |
+| Interfeys yangi alifboda, URL'lar ASCII'da | Sayt matnlari 2026-yilgi alifboda ("Hujjatlarni yuklaş", "Öxşaşlik"). URL'lar (`/hujjatlar/5/ochirish/`) va kod ASCII'da qoldirilgan: ASCII bölmagan URL'lar kodlanib ketadi va ularni teriş noqulay. |
+| Takrorlanuvçi sarlavha/pastki yozuvlarni (running header/footer) va sahifa raqamlarini olib taşlaş | Har sahifada takrorlanadigan "kitob nomi" yoki "12" kabi satrlar barça parçalarga bir xil şovqin qöşadi va öxşaşlikni sun'iy ravişda oşiradi. |
+| Mundarijadagi nuqta töldiruvçilarni (`.......`) olib taşlaş | Ular tokenlarni behuda sarflaydi. |
+| Eski şriftlar buzgan harflarni tuzatiş (`å→e`, `š→q`, lotin söz içidagi kirillça `е`, `о` ...) va öqib bölmaydigan bloklarni taşlab yuboriş | Sinovdagi 2008-yilgi darslikda `mehnat` sözi `måhnat` bölib ajratilgan edi: model bunday sözni tanimaydi. Ma'nosiz belgilar zanjiri esa har qanday sörovga tasodifiy yaqin bölib qolişi mumkin. |
+| Har sahifadan bitta natija | Ustma-ust parçalar deyarli bir xil; foydalanuvçiga turli joylarni körsatiş foydaliroq. Tartib buzilmaydi: har doim eng yuqori ballisi qoladi. |
+| Natija içidagi eng mos gapni semantik belgilaş, gap vektorlari oldindan hisoblangan | Kalit sözlar böyiça emas, aynan şu model bilan har bir gapning sörovga yaqinligi hisoblanadi. Gap vektorlari indekslaşda hisoblanib, parça bilan `float16` körinişida saqlanadi: qidiruvda model faqat sörov uçun çaqiriladi (avval har qidiruvda ~70–80 gap modeldan ötardi va javob 1.3–2.6 s edi). |
+| Hujjatda vektorlar qaysi model bilan hisoblangani saqlanadi (`embedding_model`) | Model, uning commit'i yoki ONNX fayli almaşsa, worker eski hujjatlarni avtomatik qayta indekslaydi. Turli modellarning vektorlari bir bazada aralaşib, qidiruv jimgina buzilib qolmaydi. |
+| SHA-256 böyiça dublikat tekşiruvi | Fayl nomi boşqaça bölsa ham bir xil fayl ikki marta indekslanmaydi va natijalar ikkilanmaydi. |
+| PDF'ni `id` böyiça view orqali beriş | Fayl tizimidagi yöl heç qaçon URL'da körinmaydi. Brauzerdagi PDF köruvçi `#page=N` orqali kerakli sahifada oçiladi. |

@@ -1,32 +1,32 @@
-# Serverga o'rnatish (deployment)
+# Serverga örnatiş (deployment)
 
-Bu yo'riqnoma Linux serverda ilovani noldan ishga tushirish, sozlash, zaxira nusxa olish va muammolarni hal qilish uchun.
+Bu yöriqnoma Linux serverda ilovani noldan işga tuşiriş, sozlaş, zaxira nusxa oliş va muammolarni hal qiliş uçun.
 
 ## 1. Talablar
 
 | Resurs | Minimal | Tavsiya |
 |---|---|---|
-| OS | Docker ishlaydigan istalgan 64-bit Linux (Ubuntu 22.04+, Debian 12+, RHEL 9+) | — |
-| Docker | Docker Engine 24+ va Docker Compose v2.24+ (`docker compose` buyrug'i) | eng so'nggi barqaror versiya |
-| CPU | 2 yadro | 4+ yadro (indekslash tezroq) |
-| RAM | 4 GB bo'sh (web va worker modelni alohida yuklaydi: ~0.7–1.1 GB har biri) | 6+ GB |
-| Disk | 6 GB bo'sh (ilova image'i ~2.3 GB, PostgreSQL va Caddy image'lari, model ~0.5 GB, PDF va baza) | 10+ GB |
-| Internet | faqat birinchi ishga tushishda (image'lar va model yuklanadi) | — |
+| OS | Docker işlaydigan istalgan 64-bit Linux (Ubuntu 22.04+, Debian 12+, RHEL 9+) | — |
+| Docker | Docker Engine 24+ va Docker Compose v2.24+ (`docker compose` buyruği) | eng sönggi barqaror versiya |
+| CPU | 2 yadro | 4+ yadro (indekslaş tezroq) |
+| RAM | 2 GB böş (web ~0.6 GB, worker indekslaş paytida ~1.05 GB gaça, PostgreSQL) | 4+ GB |
+| Disk | 3 GB böş (ilova image'i ~0.7 GB, PostgreSQL va Caddy image'lari, model ~0.5 GB, PDF va baza) | 10+ GB |
+| Internet | faqat birinçi işga tuşişda (image'lar va model yuklanadi) | — |
 
-Docker va `make` o'rnatilmagan bo'lsa (Ubuntu/Debian misolida):
+Docker va `make` örnatilmagan bölsa (Ubuntu/Debian misolida):
 
 ```bash
 sudo apt install -y make git
 curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker "$USER"   # keyin tizimdan chiqib qayta kiring
-docker compose version            # v2.24 yoki undan yuqori bo'lishi kerak
+sudo usermod -aG docker "$USER"   # keyin tizimdan çiqib qayta kiring
+docker compose version            # v2.24 yoki undan yuqori bölişi kerak
 ```
 
-Python, PostgreSQL, pgvector yoki boshqa kutubxonalarni qo'lda o'rnatish **shart emas** — hammasi konteynerlar ichida.
+Python, PostgreSQL, pgvector yoki boşqa kutubxonalarni qölda örnatiş **şart emas** — hammasi konteynerlar içida.
 
-## 2. O'rnatish
+## 2. Örnatiş
 
-### 2.1. Lokal yoki ichki tarmoqda (bitta buyruq)
+### 2.1. Lokal yoki içki tarmoqda (bitta buyruq)
 
 ```bash
 git clone https://github.com/Matnazar-Matnazarov/uzbek-semantic-search.git
@@ -35,24 +35,24 @@ make up
 ```
 
 `make up`:
-1. `.env` yo'q bo'lsa, uni `.env.example` dan yaratadi (huquqlari `600`) va `DJANGO_SECRET_KEY`, `POSTGRES_PASSWORD` ga tasodifiy qiymat yozadi. Mavjud `.env` dagi qiymatlar o'zgartirilmaydi, faqat `change-me...` ko'rinishidagi namunaviy qiymatlar almashtiriladi;
+1. `.env` yöq bölsa, uni `.env.example` dan yaratadi (huquqlari `600`) va `DJANGO_SECRET_KEY`, `POSTGRES_PASSWORD` ga tasodifiy qiymat yozadi. Mavjud `.env` dagi qiymatlar özgartirilmaydi, faqat `change-me...` körinişidagi namunaviy qiymatlar almaştiriladi;
 2. `.env` ga `COMPOSE_FILE=docker-compose.yml` (lokal rejim) yozadi;
 3. `docker compose up -d --build --remove-orphans` ni bajaradi;
-4. `web` konteyneri `healthy` bo'lguncha kutadi va manzilni chiqaradi.
+4. `web` konteyneri `healthy` bölgunça kutadi va manzilni çiqaradi.
 
-Brauzerda: `http://<server-ip>:8000/` (port `.env` dagi `APP_PORT` orqali o'zgaradi).
+Brauzerda: `http://<server-ip>:8000/` (port `.env` dagi `APP_PORT` orqali özgaradi).
 
 ### 2.2. Production: Caddy va avtomatik HTTPS
 
-Shartlar: domenning DNS `A` (va/yoki `AAAA`) yozuvi serverga qaragan, 80 va 443 portlar internetdan ochiq.
+Şartlar: domenning DNS `A` (va/yoki `AAAA`) yozuvi serverga qaragan, 80 va 443 portlar internetdan oçiq.
 
 ```bash
 make prod DOMAIN=search.example.uz
 ```
 
-`make prod` `.env` ga quyidagilarni yozadi va ilovani Caddy orqasida ishga tushiradi:
+`make prod` `.env` ga quyidagilarni yozadi va ilovani Caddy orqasida işga tuşiradi:
 
-| O'zgaruvchi | Qiymat |
+| Özgaruvçi | Qiymat |
 |---|---|
 | `COMPOSE_FILE` | `docker-compose.yml:docker-compose.prod.yml` |
 | `SITE_ADDRESS` | `search.example.uz` |
@@ -60,41 +60,41 @@ make prod DOMAIN=search.example.uz
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://search.example.uz` |
 | `DJANGO_HTTPS` | `1` (CSRF va xabar cookie'lari faqat HTTPS orqali) |
 
-`docker-compose.prod.yml` asosiy faylga qo'shimcha qatlam:
-- `caddy` servisi (`caddy:2-alpine`) 80/443 portlarni egallaydi va [deploy/Caddyfile](../deploy/Caddyfile) bo'yicha so'rovlarni `web:8000` ga uzatadi. Sertifikat va kalitlar `caddy_data` volume'ida saqlanadi;
-- `web` servisining porti tashqariga **ochilmaydi** (`ports: !reset []`), ilovaga faqat Caddy orqali kiriladi;
-- `web` ga `DJANGO_BEHIND_PROXY=1` beriladi: Django HTTPS so'rovni Caddy yuborgan `X-Forwarded-Proto` sarlavhasi orqali taniydi;
-- Caddy `web` konteyneri `healthy` bo'lgandan keyingina ishga tushadi.
+`docker-compose.prod.yml` asosiy faylga qöşimça qatlam:
+- `caddy` servisi (`caddy:2-alpine`) 80/443 portlarni egallaydi va [deploy/Caddyfile](../deploy/Caddyfile) böyiça sörovlarni `web:8000` ga uzatadi. Sertifikat va kalitlar `caddy_data` volume'ida saqlanadi;
+- `web` servisining porti taşqariga **oçilmaydi** (`ports: !reset []`), ilovaga faqat Caddy orqali kiriladi;
+- `web` ga `DJANGO_BEHIND_PROXY=1` beriladi: Django HTTPS sörovni Caddy yuborgan `X-Forwarded-Proto` sarlavhasi orqali taniydi;
+- Caddy `web` konteyneri `healthy` bölgandan keyingina işga tuşadi.
 
-Caddy HTTP'ni HTTPS'ga avtomatik yo'naltiradi, javoblarni `zstd`/`gzip` bilan siqadi, `Server` sarlavhasini olib tashlaydi va so'rov hajmini `MAX_REQUEST_BODY` (standart `520MB` = 10 ta × 50 MB + zaxira) bilan cheklaydi.
+Caddy HTTP'ni HTTPS'ga avtomatik yönaltiradi, javoblarni `zstd`/`gzip` bilan siqadi, `Server` sarlavhasini olib taşlaydi va sörov hajmini `MAX_REQUEST_BODY` (standart `520MB` = 10 ta × 50 MB + zaxira) bilan çeklaydi.
 
-Domen bo'lmasa (masalan, ichki tarmoqda IP orqali): `make prod`. Bunda `SITE_ADDRESS=:80` bo'ladi va Caddy oddiy HTTP beradi. Keyinroq domen qo'shish: `make prod DOMAIN=...`.
+Domen bölmasa (masalan, içki tarmoqda IP orqali): `make prod`. Bunda `SITE_ADDRESS=:80` böladi va Caddy oddiy HTTP beradi. Keyinroq domen qöşiş: `make prod DOMAIN=...`.
 
-Tanlangan rejim `.env` dagi `COMPOSE_FILE` da saqlanadi, shuning uchun keyingi `make logs`, `make backup` yoki oddiy `docker compose ps` ham shu rejimda ishlaydi. Lokal rejimga qaytish: `make up` (Caddy konteyneri o'chiriladi).
+Tanlangan rejim `.env` dagi `COMPOSE_FILE` da saqlanadi, şuning uçun keyingi `make logs`, `make backup` yoki oddiy `docker compose ps` ham şu rejimda işlaydi. Lokal rejimga qaytiş: `make up` (Caddy konteyneri öçiriladi).
 
 ### 2.3. Make'siz
 
 ```bash
 cp .env.example .env
-python3 -c "import secrets; print(secrets.token_urlsafe(50))"   # DJANGO_SECRET_KEY uchun
-# .env da DJANGO_SECRET_KEY va POSTGRES_PASSWORD ni o'zgartiring
+python3 -c "import secrets; print(secrets.token_urlsafe(50))"   # DJANGO_SECRET_KEY uçun
+# .env da DJANGO_SECRET_KEY va POSTGRES_PASSWORD ni özgartiring
 docker compose up -d --build
 # production: .env da COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml,
 # SITE_ADDRESS, DJANGO_ALLOWED_HOSTS, DJANGO_CSRF_TRUSTED_ORIGINS, DJANGO_HTTPS=1
 ```
 
-## 3. Ishga tushish jarayonida nima bo'ladi
+## 3. Işga tuşiş jarayonida nima böladi
 
-1. `db` (PostgreSQL 17 + pgvector) ishga tushadi; `healthcheck` (`pg_isready`) muvaffaqiyatli bo'lmaguncha boshqa servislar kutadi.
+1. `db` (PostgreSQL 17 + pgvector) işga tuşadi; `healthcheck` (`pg_isready`) muvaffaqiyatli bölmagunça boşqa servislar kutadi.
 2. `setup` servisi:
-   - bazaga ulanishni kutadi (qo'shimcha himoya, 2 soniya oraliqda 60 marta urinadi);
+   - bazaga ulanişni kutadi (qöşimça himoya, 2 soniya oraliqda 60 marta urinadi);
    - `python manage.py migrate` — jadvallar va `CREATE EXTENSION IF NOT EXISTS vector`;
-   - `python manage.py download_model` — modelni `hf_cache` volume'iga yuklaydi (birinchi marta ~470 MB) yoki keshdan tekshiradi; test embedding hisoblaydi.
-3. `setup` muvaffaqiyatli tugagach `web` (Gunicorn) va `worker` (indekslash navbati) ishga tushadi.
-4. Statik fayllar image yig'ilish vaqtida (`collectstatic`) tayyorlanadi va WhiteNoise orqali beriladi.
-5. Production rejimida `web` `healthy` bo'lgach `caddy` ishga tushadi.
+   - `python manage.py download_model` — model fayllarini (`onnx/model.onnx` ~470 MB va `sentencepiece.bpe.model` ~5 MB) `hf_cache` volume'iga yuklaydi yoki keşdan tekşiradi; test embedding hisoblaydi.
+3. `setup` muvaffaqiyatli tugagaç `web` (Gunicorn) va `worker` (indekslaş navbati) işga tuşadi.
+4. Statik fayllar image yiğiliş vaqtida (`collectstatic`) tayyorlanadi va WhiteNoise orqali beriladi.
+5. Production rejimida `web` `healthy` bölgaç `caddy` işga tuşadi.
 
-Holatni ko'rish:
+Holatni köriş:
 
 ```bash
 make ps                            # web: healthy, worker: running, setup: exited (0)
@@ -102,17 +102,17 @@ make logs                          # web va worker loglari (make logs S=caddy)
 curl http://localhost:8000/healthz/  # lokal rejimda: {"status": "ok"}
 ```
 
-Birinchi ishga tushish internet tezligiga bog'liq: bazaviy image'lar, PyTorch (CPU, ~200 MB) va boshqa kutubxonalar, model (~470 MB) yuklanadi. Tayyor ilova image'i ~2.3 GB. Keyingi ishga tushishlar bir necha soniya davom etadi.
+Birinçi işga tuşiş internet tezligiga boğliq: bazaviy image'lar, Python kutubxonalari (ONNX Runtime va boşqalar, ~100 MB) va model (~470 MB) yuklanadi. Tayyor ilova image'i ~0.7 GB. Keyingi işga tuşişlar bir neça soniya davom etadi.
 
-## 4. Modelni yuklash va keshlash
+## 4. Modelni yuklaş va keşlaş
 
 - Model Hugging Face'dan faqat bir marta yuklanadi va `hf_cache` nomli Docker volume'ida saqlanadi. Konteynerlar qayta yaratilsa yoki image yangilansa ham model qayta yuklanmaydi.
-- Birinchi muvaffaqiyatli ishga tushishdan keyin `.env` da `HF_HUB_OFFLINE=1` qilib qo'ysangiz, ilova internetga umuman murojaat qilmaydi.
-- Internet umuman yo'q server uchun: modelni internetli kompyuterda yuklab, volume'ga ko'chiring:
+- Birinçi muvaffaqiyatli işga tuşişdan keyin `.env` da `HF_HUB_OFFLINE=1` qilib qöysangiz, ilova internetga umuman murojaat qilmaydi.
+- Internet umuman yöq server uçun: modelni internetli kompyuterda yuklab, volume'ga köçiring:
 
   ```bash
-  # internetli mashinada
-  docker compose run --rm setup            # model hf_cache volume'iga tushadi
+  # internetli maşinada
+  docker compose run --rm setup            # model hf_cache volume'iga tuşadi
   docker run --rm -v uzbek-semantic-search_hf_cache:/data -v "$PWD":/backup alpine \
       tar czf /backup/hf_cache.tgz -C /data .
   # oflayn serverda
@@ -121,51 +121,52 @@ Birinchi ishga tushish internet tezligiga bog'liq: bazaviy image'lar, PyTorch (C
       tar xzf /backup/hf_cache.tgz -C /data
   ```
 
-## 5. Hujjatlarni yuklash
+## 5. Hujjatlarni yuklaş
 
-- **Brauzer orqali:** "Hujjatlarim" sahifasi → PDF fayllarni tanlang → "Yuklash".
-- **Serverdagi papkadan (ko'p fayl uchun qulay):**
+- **Brauzer orqali:** "Hujjatlarim" sahifasi → PDF fayllarni tanlang → "Yuklaş".
+- **Serverdagi papkadan (köp fayl uçun qulay):**
 
   ```bash
   mkdir -p data/pdfs && cp /yo'l/hujjatlar/*.pdf data/pdfs/
-  make import                        # yoki: make import PDF_DIR=/boshqa/papka
+  make import                        # yoki: make import PDF_DIR=/boşqa/papka
   # Makefile'siz:
   docker compose cp ./data/pdfs/. web:/tmp/pdfs
   docker compose exec web python manage.py import_pdfs /tmp/pdfs
   ```
 
-  `import_pdfs` brauzer orqali yuklash bilan aynan bir xil tekshiruvlardan o'tkazadi.
+  `import_pdfs` brauzer orqali yuklaş bilan aynan bir xil tekşiruvlardan ötkazadi.
 
-Indekslash `worker` servisida bajariladi. Jadvaldagi holat avtomatik yangilanadi.
+Indekslaş `worker` servisida bajariladi. Jadvaldagi holat avtomatik yangilanadi.
 
 ## 6. Sozlamalar
 
-Barcha sozlamalar `.env` faylida (izohlari bilan: `.env.example`). Eng muhimlari:
+Barça sozlamalar `.env` faylida (izohlari bilan: `.env.example`). Eng muhimlari:
 
-| O'zgaruvchi | Standart | Izoh |
+| Özgaruvçi | Standart | Izoh |
 |---|---|---|
 | `COMPOSE_FILE` | `docker-compose.yml` | Rejim: lokal yoki `docker-compose.yml:docker-compose.prod.yml` (Caddy). `make up`/`make prod` yozadi. |
 | `DJANGO_SECRET_KEY` | — | Majburiy. `make` avtomatik yaratadi. |
 | `DJANGO_ALLOWED_HOSTS` | `*` | Server domeni yoki IP manzili, masalan `search.example.uz,10.0.0.5`. |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | bo'sh | HTTPS ortida: `https://search.example.uz`. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | böş | HTTPS ortida: `https://search.example.uz`. |
 | `DJANGO_HTTPS` | `0` | HTTPS orqali berilsa `1` (Secure cookie). |
-| `APP_BIND` / `APP_PORT` | `0.0.0.0` / `8000` | Lokal rejimdagi manzil va port (production'da ochilmaydi). `127.0.0.1` — faqat serverning o'zidan. |
+| `APP_BIND` / `APP_PORT` | `0.0.0.0` / `8000` | Lokal rejimdagi manzil va port (production'da oçilmaydi). `127.0.0.1` — faqat serverning özidan. |
 | `SITE_ADDRESS` | `:80` | Production: `:80` (HTTP) yoki domen (avtomatik HTTPS). |
-| `HTTP_PORT` / `HTTPS_PORT` | `80` / `443` | Caddy portlari. Let's Encrypt uchun 80/443 bo'lishi shart. |
-| `MAX_REQUEST_BODY` | `520MB` | Caddy qabul qiladigan eng katta so'rov. |
-| `WEB_WORKERS` / `WEB_THREADS` | `1` / `4` | Har bir Gunicorn worker modelni alohida yuklaydi (o'lchangan: ~0.7–1.1 GB). |
-| `EMBEDDING_MODEL` | `intfloat/multilingual-e5-small` | 384 o'lchamli boshqa model ham bo'lishi mumkin; almashtirgandan keyin hujjatlarni qayta indekslang. |
-| `EMBEDDING_DEVICE` | `auto` | `cpu`, `cuda` yoki `auto`. |
-| `CHUNK_MAX_TOKENS` / `CHUNK_OVERLAP_TOKENS` | `256` / `50` | Tajriba bilan tanlangan ([SEARCH_ALGORITHM.md](SEARCH_ALGORITHM.md#3-chunking-parchalarga-bolish)). O'zgartirilsa, mavjud hujjatlarni qayta indekslang. |
-| `SEARCH_HIGHLIGHT_SENTENCES` | `1` | Eng mos gapni belgilash. `0` qilinsa, javob ~1.5 s dan ~30 ms gacha tezlashadi. |
-| `MAX_UPLOAD_SIZE_MB` | `50` | Bitta fayl hajmi chegarasi. |
-| `MAX_PDF_PAGES` | `1000` | Sahifalar soni chegarasi. |
+| `HTTP_PORT` / `HTTPS_PORT` | `80` / `443` | Caddy portlari. Let's Encrypt uçun 80/443 bölişi şart. |
+| `MAX_REQUEST_BODY` | `520MB` | Caddy qabul qiladigan eng katta sörov. |
+| `WEB_WORKERS` / `WEB_THREADS` | `1` / `4` | Har bir Gunicorn worker modelni alohida yuklaydi (ölçangan: ~0.6 GB). Thread'lar bitta modelni bölişadi. |
+| `EMBEDDING_MODEL` | `intfloat/multilingual-e5-small` | XLM-RoBERTa tokenizatorli, 384 ölçamli, ONNX nusxasi bor model. Almaştirilsa, hujjatlar avtomatik qayta indekslanadi. |
+| `EMBEDDING_ONNX_FILE` | `onnx/model.onnx` | `onnx/model_qint8_avx512_vnni.onnx` — int8: xotira ~2 barobar kam, indekslaş tezroq, lekin qidiruv sifati past ([PERFORMANCE.md](PERFORMANCE.md)). Almaştirilsa, hujjatlar avtomatik qayta indekslanadi. |
+| `EMBEDDING_THREADS` | `0` | Bitta jarayonda model işlatadigan CPU oqimlari; `0` — barça yadrolar. Serverda boşqa oğir servislar bölsa kamaytiring. |
+| `CHUNK_MAX_TOKENS` / `CHUNK_OVERLAP_TOKENS` | `256` / `50` | Tajriba bilan tanlangan ([SEARCH_ALGORITHM.md](SEARCH_ALGORITHM.md#3-chunking-parçalarga-böliş)). Özgartirilsa, mavjud hujjatlarni qayta indekslang. |
+| `SEARCH_HIGHLIGHT_SENTENCES` | `1` | Natijada eng mos gapni belgilaş. Gap vektorlari indekslaşda hisoblanadi, şuning uçun qidiruvni sekinlaştirmaydi; `0` qilinsa, indekslaş tezlaşadi, lekin belgilaş bölmaydi. |
+| `MAX_UPLOAD_SIZE_MB` | `50` | Bitta fayl hajmi çegarasi. |
+| `MAX_PDF_PAGES` | `1000` | Sahifalar soni çegarasi. |
 
-Sozlamani o'zgartirgandan keyin: `make up` yoki `make prod` (konteynerlar yangi qiymatlar bilan qayta yaratiladi).
+Sozlamani özgartirgandan keyin: `make up` yoki `make prod` (konteynerlar yangi qiymatlar bilan qayta yaratiladi).
 
-## 7. Boshqa reverse proxy (Nginx) ortida
+## 7. Boşqa reverse proxy (Nginx) ortida
 
-Serverda allaqachon Nginx yoki boshqa proxy bo'lsa, lokal rejimni (`make up`) ishlating va proxy'ni `127.0.0.1:APP_PORT` ga yo'naltiring. Nginx misoli:
+Serverda allaqaçon Nginx yoki boşqa proxy bölsa, lokal rejimni (`make up`) işlating va proxy'ni `127.0.0.1:APP_PORT` ga yönaltiring. Nginx misoli:
 
 ```nginx
 server {
@@ -180,20 +181,20 @@ server {
 }
 ```
 
-`.env` da: `APP_BIND=127.0.0.1` (port faqat serverning o'zidan ochiq bo'ladi), `DJANGO_HTTPS=1`, `DJANGO_BEHIND_PROXY=1`, `DJANGO_CSRF_TRUSTED_ORIGINS=https://search.example.uz`, `DJANGO_ALLOWED_HOSTS=search.example.uz`. Docker ochgan portlarni `ufw` kabi firewall'lar to'smaydi, shuning uchun `APP_BIND` muhim.
+`.env` da: `APP_BIND=127.0.0.1` (port faqat serverning özidan oçiq böladi), `DJANGO_HTTPS=1`, `DJANGO_BEHIND_PROXY=1`, `DJANGO_CSRF_TRUSTED_ORIGINS=https://search.example.uz`, `DJANGO_ALLOWED_HOSTS=search.example.uz`. Docker oçgan portlarni `ufw` kabi firewall'lar tösmaydi, şuning uçun `APP_BIND` muhim.
 
 ## 8. Doimiy saqlanadigan ma'lumotlar
 
-| Volume | Ichida | Yo'qolsa |
+| Volume | Içida | Yöqolsa |
 |---|---|---|
-| `pgdata` | PostgreSQL bazasi (hujjatlar, parchalar, vektorlar) | Barcha indekslar yo'qoladi |
-| `media` | Yuklangan PDF fayllar | PDF'larni ochib bo'lmaydi, qayta indekslab bo'lmaydi |
-| `hf_cache` | Embedding modeli | Keyingi ishga tushishda qayta yuklanadi |
+| `pgdata` | PostgreSQL bazasi (hujjatlar, parçalar, vektorlar) | Barça indekslar yöqoladi |
+| `media` | Yuklangan PDF fayllar | PDF'larni oçib bölmaydi, qayta indekslab bölmaydi |
+| `hf_cache` | Embedding modeli | Keyingi işga tuşişda qayta yuklanadi |
 | `caddy_data` | TLS sertifikatlari (production) | Caddy sertifikatni qayta oladi |
 
-`make down` (`docker compose down`) volume'larni **o'chirmaydi**. `make clean` (`docker compose down -v`) esa barcha ma'lumotlarni o'chiradi: u tasdiq so'raydi, ehtiyot bo'ling.
+`make down` (`docker compose down`) volume'larni **öçirmaydi**. `make clean` (`docker compose down -v`) esa barça ma'lumotlarni öçiradi: u tasdiq söraydi, ehtiyot böling.
 
-## 9. Zaxira nusxa va tiklash
+## 9. Zaxira nusxa va tiklaş
 
 Zaxira nusxa:
 
@@ -203,13 +204,13 @@ make backup
 # backups/media-YYYYMMDD-HHMMSS.tar.gz   (yuklangan PDF'lar)
 ```
 
-Muntazam zaxira uchun cron misoli (har kuni 03:00):
+Muntazam zaxira uçun cron misoli (har kuni 03:00):
 
 ```cron
 0 3 * * * cd /opt/uzbek-semantic-search && make backup >> backups/cron.log 2>&1
 ```
 
-Tiklash (bo'sh o'rnatishga, fayl nomlarini o'zingiznikiga almashtiring):
+Tiklaş (böş örnatişga, fayl nomlarini özingiznikiga almaştiring):
 
 ```bash
 docker compose up -d db
@@ -220,17 +221,17 @@ docker compose run --rm --no-deps -T --entrypoint "" web tar -xzf - -C /data \
 make up          # yoki make prod
 ```
 
-Vektorlar ham bazada saqlangani uchun tiklangandan keyin qayta indekslash shart emas.
+Vektorlar ham bazada saqlangani uçun tiklangandan keyin qayta indekslaş şart emas.
 
-## 10. Yangilash
+## 10. Yangilaş
 
 ```bash
 make update     # git pull --ff-only + qayta build; joriy rejim (lokal/production) saqlanadi
 ```
 
-`setup` servisi yangi migratsiyalarni avtomatik qo'llaydi.
+`setup` servisi yangi migratsiyalarni avtomatik qöllaydi.
 
-## 11. Testlarni serverda ishga tushirish
+## 11. Testlarni serverda işga tuşiriş
 
 ```bash
 make test
@@ -238,23 +239,24 @@ make test
 docker compose --profile test run --rm --build test
 ```
 
-Testlar alohida `test_semantic_search` bazasini yaratadi va ishlab turgan ma'lumotlarga tegmaydi.
+Testlar alohida `test_semantic_search` bazasini yaratadi va işlab turgan ma'lumotlarga tegmaydi.
 
-## 12. Muammolarni hal qilish
+## 12. Muammolarni hal qiliş
 
-| Belgi | Sabab va yechim |
+| Belgi | Sabab va yeçim |
 |---|---|
-| `DJANGO_SECRET_KEY is not set` | `.env` fayli yo'q: `make init` (yoki `cp .env.example .env`). |
-| `setup` `exited (1)`, logda `Cannot connect` / `huggingface.co` | Birinchi ishga tushishda modelni yuklash uchun internet yo'q. Internetni tekshiring yoki 4-bo'limdagi oflayn usuldan foydalaning. `docker compose logs setup`. |
-| Brauzerda `Bad Request (400)` | Server manzili `DJANGO_ALLOWED_HOSTS` da yo'q. |
-| Formani yuborganda `403 CSRF` | HTTPS ortida `DJANGO_CSRF_TRUSTED_ORIGINS` ni to'g'ri yozing. |
-| Hujjat uzoq vaqt "Kutilmoqda" holatida | `worker` ishlamayapti: `docker compose ps`, `docker compose logs worker`. |
-| Hujjat "Xatolik: skanerlangan" | PDF ichida matn qatlami yo'q. OCR qilingan nusxasini yuklang (`LIMITATIONS.md`). |
-| Katta fayl yuklanmaydi (`413`) | Caddy'da `MAX_REQUEST_BODY`, Nginx'da `client_max_body_size` ni oshiring; `MAX_UPLOAD_SIZE_MB` ni tekshiring. |
-| HTTPS sertifikat olinmayapti | `make logs S=caddy`. DNS serverga qaraganini va 80/443 portlar ochiqligini tekshiring. |
-| `make prod` dan keyin `Bad Request (400)` | Saytga domen orqali kiring yoki `DJANGO_ALLOWED_HOSTS` ga IP manzilni qo'shing. |
-| Konteyner `OOMKilled` | RAM yetmaydi: `WEB_WORKERS=1`, `EMBEDDING_BATCH_SIZE=8` qiling. |
-| Port band | Lokal: `.env` da `APP_PORT`; production: `HTTP_PORT`/`HTTPS_PORT` (80/443 ni band qilgan boshqa servisni to'xtating). |
+| `DJANGO_SECRET_KEY is not set` | `.env` fayli yöq: `make init` (yoki `cp .env.example .env`). |
+| `setup` `exited (1)`, logda `Cannot connect` / `huggingface.co` | Birinçi işga tuşişda modelni yuklaş uçun internet yöq. Internetni tekşiring yoki 4-bölimdagi oflayn usuldan foydalaning. `docker compose logs setup`. |
+| Brauzerda `Bad Request (400)` | Server manzili `DJANGO_ALLOWED_HOSTS` da yöq. |
+| Formani yuborganda `403 CSRF` | HTTPS ortida `DJANGO_CSRF_TRUSTED_ORIGINS` ni töğri yozing. |
+| Hujjat uzoq vaqt "Kutilmoqda" holatida | `worker` işlamayapti: `docker compose ps`, `docker compose logs worker`. |
+| Hujjat "Xatolik: Kutilmagan xatolik (OperationalError)" | Indekslaş paytida baza xatosi, köpinça disk tölgan (`df -h`, `docker system df`). Joy böşatib, hujjatni "Qayta indekslaş" qiling. |
+| Hujjat "Xatolik: skanerlangan" | PDF içida matn qatlami yöq. OCR qilingan nusxasini yuklang (`LIMITATIONS.md`). |
+| Katta fayl yuklanmaydi (`413`) | Caddy'da `MAX_REQUEST_BODY`, Nginx'da `client_max_body_size` ni oşiring; `MAX_UPLOAD_SIZE_MB` ni tekşiring. |
+| HTTPS sertifikat olinmayapti | `make logs S=caddy`. DNS serverga qaraganini va 80/443 portlar oçiqligini tekşiring. |
+| `make prod` dan keyin `Bad Request (400)` | Saytga domen orqali kiring yoki `DJANGO_ALLOWED_HOSTS` ga IP manzilni qöşing. |
+| Konteyner `OOMKilled` | RAM yetmaydi: `WEB_WORKERS=1`, `EMBEDDING_BATCH_SIZE=8` qiling; yana kerak bölsa int8 model (`EMBEDDING_ONNX_FILE=onnx/model_qint8_avx512_vnni.onnx`). |
+| Port band | Lokal: `.env` da `APP_PORT`; production: `HTTP_PORT`/`HTTPS_PORT` (80/443 ni band qilgan boşqa servisni töxtating). |
 | `.env` yangidan yaratilgandan keyin baza ulanmaydi | `pgdata` volume eski parol bilan yaratilgan. Eski `POSTGRES_PASSWORD` ni qaytaring. |
 
 Foydali buyruqlar:
@@ -262,6 +264,6 @@ Foydali buyruqlar:
 ```bash
 make dbshell        # SQL konsol (psql)
 make shell          # Django shell
-make restart        # web va worker ni qayta ishga tushirish
-make               # barcha buyruqlar ro'yxati
+make restart        # web va worker ni qayta işga tuşiriş
+make               # barça buyruqlar röyxati
 ```

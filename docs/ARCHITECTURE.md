@@ -2,18 +2,18 @@
 
 Bu hujjatda ilovaning tarkibiy qismlari, ma'lumotlar oqimi va hujjatning hayot sikli tasvirlangan.
 
-## 1. Umumiy ko'rinish
+## 1. Umumiy köriniş
 
-Ilova bitta Django loyihasi. U Docker Compose orqali to'rtta servis ko'rinishida ishga tushadi (production rejimida ularning oldida beshinchi servis — Caddy turadi):
+Ilova bitta Django loyihasi. U Docker Compose orqali törtta servis körinişida işga tuşadi (production rejimida ularning oldida beşinçi servis — Caddy turadi):
 
 ```mermaid
 flowchart LR
-    U[Foydalanuvchi<br/>brauzer] -->|HTTP lokal rejimda| W[web<br/>Gunicorn + Django]
+    U[Foydalanuvçi<br/>brauzer] -->|HTTP lokal rejimda| W[web<br/>Gunicorn + Django]
     U -.->|HTTPS production| C[caddy<br/>reverse proxy] -.-> W
     W -->|SQL| DB[(PostgreSQL 17<br/>+ pgvector)]
     W -->|PDF faylni yozadi| M[(media volume)]
     K[worker<br/>run_indexer] -->|navbatdan hujjat oladi| DB
-    K -->|PDF faylni o'qiydi| M
+    K -->|PDF faylni öqiydi| M
     W -. model .-> H[(hf_cache volume<br/>multilingual-e5-small)]
     K -. model .-> H
     S[setup<br/>bir martalik] -->|migratsiyalar| DB
@@ -22,39 +22,39 @@ flowchart LR
 
 | Servis | Vazifasi |
 |---|---|
-| `db` | PostgreSQL 17 va `vector` kengaytmasi (`pgvector/pgvector:pg17` image). Hujjatlar, matn parchalari va ularning vektorlari shu yerda saqlanadi. |
-| `setup` | Har ishga tushishda bir marta bajariladi: bazani kutadi, migratsiyalarni qo'llaydi (`CREATE EXTENSION vector` ham shu yerda), embedding modelini yuklab oladi yoki keshdan tekshiradi. Muvaffaqiyatli tugamaguncha `web` va `worker` ishga tushmaydi. |
-| `web` | Gunicorn ostidagi Django: interfeys, PDF yuklash, o'chirish, qidiruv. Qidiruv so'rovining embedding'ini hisoblash uchun model shu jarayonda ham bir marta yuklanadi. |
-| `worker` | `python manage.py run_indexer`: navbatdagi hujjatlardan matn ajratadi, parchalarga bo'ladi, embedding hisoblaydi va pgvector'ga yozadi. |
-| `caddy` | Faqat production rejimida (`docker-compose.prod.yml`, `make prod`): 80/443 portlarda so'rovlarni qabul qiladi, HTTPS sertifikatini avtomatik oladi va so'rovlarni `web:8000` ga uzatadi. Bu rejimda `web` porti tashqariga ochilmaydi. |
+| `db` | PostgreSQL 17 va `vector` kengaytmasi (`pgvector/pgvector:pg17` image). Hujjatlar, matn parçalari va ularning vektorlari şu yerda saqlanadi. |
+| `setup` | Har işga tuşişda bir marta bajariladi: bazani kutadi, migratsiyalarni qöllaydi (`CREATE EXTENSION vector` ham şu yerda), embedding modelini yuklab oladi yoki keşdan tekşiradi. Muvaffaqiyatli tugamagunça `web` va `worker` işga tuşmaydi. |
+| `web` | Gunicorn ostidagi Django: interfeys, PDF yuklaş, öçiriş, qidiruv. Qidiruv sörovining embedding'ini hisoblaş uçun model şu jarayonda ham bir marta yuklanadi. |
+| `worker` | `python manage.py run_indexer`: navbatdagi hujjatlardan matn ajratadi, parçalarga böladi, embedding hisoblaydi va pgvector'ga yozadi. |
+| `caddy` | Faqat production rejimida (`docker-compose.prod.yml`, `make prod`): 80/443 portlarda sörovlarni qabul qiladi, HTTPS sertifikatini avtomatik oladi va sörovlarni `web:8000` ga uzatadi. Bu rejimda `web` porti taşqariga oçilmaydi. |
 
 ## 2. Kod tuzilmasi
 
 ```
 config/                 Django sozlamalari, URL'lar, Gunicorn konfiguratsiyasi
-apps/documents/         Hujjatlarni boshqarish
+apps/documents/         Hujjatlarni boşqariş
   models.py             Document, DocumentChunk
-  forms.py              Bir nechta PDF yuklash formasi
-  selectors.py          Faqat o'qish uchun so'rovlar (ro'yxat, statistika)
+  forms.py              Bir neçta PDF yuklaş formasi
+  selectors.py          Faqat öqiş uçun sörovlar (röyxat, statistika)
   views.py              Yupqa view'lar: faqat HTTP <-> servis
   services/
-    upload.py           Fayl tekshiruvi (kengaytma, MIME, imzo, hajm, SHA-256), saqlash
-    pdf_extraction.py   PyMuPDF orqali sahifama-sahifa matn ajratish
-    indexing.py         To'liq indekslash konveyeri va navbatdan hujjat olish
-    lifecycle.py        O'chirish va qayta indekslash
+    upload.py           Fayl tekşiruvi (kengaytma, MIME, imzo, hajm, SHA-256), saqlaş
+    pdf_extraction.py   PyMuPDF orqali sahifama-sahifa matn ajratiş
+    indexing.py         Töliq indekslaş konveyeri va navbatdan hujjat oliş
+    lifecycle.py        Öçiriş va qayta indekslaş
   management/commands/  run_indexer, download_model, import_pdfs
 apps/search/            Semantik qidiruv
   services/
-    text_normalization.py  Apostroflarni birxillashtirish, kirill -> lotin
+    text_normalization.py  Apostroflar; kirill va yangi alifbo -> klassik lotin
     chunking.py            Tokenizer asosidagi chunking
-    embedding.py           multilingual-e5 bilan embedding (lokal)
-    semantic_search.py     Vektor qidiruv, natijalarni tartiblash
-    highlighting.py        Natija ichida eng mos gapni belgilash
+    embedding.py           multilingual-e5: ONNX Runtime + SentencePiece (lokal)
+    semantic_search.py     Vektor qidiruv, natijalarni tartiblaş
+    highlighting.py        Eng mos gapni belgilaş (oldindan saqlangan gap vektorlari)
   management/commands/  evaluate_search
-templates/, static/     O'zbek tilidagi interfeys (Django Templates + HTMX)
+templates/, static/     Özbek tilidagi interfeys (Django Templates + HTMX)
 ```
 
-Biznes mantiq view'larda emas, `services/` modullarida joylashgan. View'lar faqat so'rovni qabul qiladi, servisni chaqiradi va shablonni qaytaradi. Shu sababli servislarni HTTP'siz, to'g'ridan-to'g'ri test qilish mumkin.
+Biznes mantiq view'larda emas, `services/` modullarida joylaşgan. View'lar faqat sörovni qabul qiladi, servisni çaqiradi va şablonni qaytaradi. Şu sababli servislarni HTTP'siz, töğridan-töğri test qiliş mumkin.
 
 ## 3. Ma'lumotlar bazasi
 
@@ -66,14 +66,14 @@ erDiagram
         varchar original_filename
         varchar file "documents/<uuid>.pdf"
         bigint file_size
-        char sha256 UK "dublikatlarni aniqlash"
+        char sha256 UK "dublikatlarni aniqlaş"
         int page_count
         int pages_without_text
         int chunk_count
         varchar status "pending|extracting|indexing|ready|failed"
         smallint progress "0..100"
         text error_message
-        varchar embedding_model
+        varchar embedding_model "model@commit:onnx-fayl"
         timestamptz created_at
         timestamptz indexed_at
     }
@@ -81,17 +81,18 @@ erDiagram
         bigint id PK
         bigint document_id FK
         int page_number "PDF'dagi asl sahifa (1 dan)"
-        int chunk_index "hujjat ichidagi tartib"
-        text text "foydalanuvchiga ko'rsatiladigan asl matn"
+        int chunk_index "hujjat içidagi tartib"
+        text text "foydalanuvçiga körsatiladigan asl matn"
         int token_count
         vector embedding "vector(384)"
+        bytea sentence_embeddings "gap vektorlari, float16"
     }
 ```
 
-- `sha256` ustunidagi `UNIQUE` cheklovi bir xil faylni ikki marta yuklashga yo'l qo'ymaydi (hatto bir vaqtda ikki so'rov kelsa ham).
-- `DocumentChunk.document` — `ON DELETE CASCADE`: hujjat o'chirilsa, uning barcha parchalari va vektorlari ham o'chadi.
-- `(document, chunk_index)` juftligi unikal; `(document, page_number)` bo'yicha indeks bor.
-- Vektor ustuniga ANN (HNSW/IVFFlat) indeks qo'yilmagan: bir necha ming parcha uchun aniq (exact) qidiruv tezroq va hech qachon mos natijani o'tkazib yubormaydi. Sababi [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) da.
+- `sha256` ustunidagi `UNIQUE` çeklovi bir xil faylni ikki marta yuklaşga yöl qöymaydi (hatto bir vaqtda ikki sörov kelsa ham).
+- `DocumentChunk.document` — `ON DELETE CASCADE`: hujjat öçirilsa, uning barça parçalari va vektorlari ham öçadi.
+- `(document, chunk_index)` juftligi unikal; `(document, page_number)` böyiça indeks bor.
+- Vektor ustuniga ANN (HNSW/IVFFlat) indeks qöyilmagan: bir neça ming parça uçun aniq (exact) qidiruv tezroq va heç qaçon mos natijani ötkazib yubormaydi. Sababi [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) da.
 
 ## 4. Hujjatning hayot sikli
 
@@ -99,33 +100,33 @@ erDiagram
 stateDiagram-v2
     [*] --> pending: PDF yuklandi (Kutilmoqda)
     pending --> extracting: worker navbatdan oldi (Matn ajratilmoqda)
-    extracting --> indexing: matn va parchalar tayyor (Indekslanmoqda)
-    extracting --> failed: matn yo'q / PDF buzilgan (Xatolik)
+    extracting --> indexing: matn va parçalar tayyor (Indekslanmoqda)
+    extracting --> failed: matn yöq / PDF buzilgan (Xatolik)
     indexing --> ready: vektorlar saqlandi (Tayyor)
     indexing --> failed: kutilmagan xatolik
-    ready --> pending: "Qayta indekslash"
-    failed --> pending: "Qayta indekslash"
-    ready --> [*]: O'chirish
-    failed --> [*]: O'chirish
+    ready --> pending: "Qayta indekslaş"
+    failed --> pending: "Qayta indekslaş"
+    ready --> [*]: Öçiriş
+    failed --> [*]: Öçiriş
 ```
 
-Holatlar interfeysda o'zbekcha ko'rsatiladi: *Kutilmoqda*, *Matn ajratilmoqda*, *Indekslanmoqda*, *Tayyor* (qidiruvga tayyor), *Xatolik*. Xatolik bo'lsa, sababi (masalan, «hujjat skanerlangan, OCR qo'llab-quvvatlanmaydi») jadvalda ko'rinadi.
+Holatlar interfeysda özbekça körsatiladi: *Kutilmoqda*, *Matn ajratilmoqda*, *Indekslanmoqda*, *Tayyor* (qidiruvga tayyor), *Xatolik*. Xatolik bölsa, sababi (masalan, «hujjat skanerlangan, OCR qöllab-quvvatlanmaydi») jadvalda körinadi.
 
-## 5. Yuklash oqimi
+## 5. Yuklaş oqimi
 
-1. Foydalanuvchi bir yoki bir nechta PDF tanlaydi (bir martada 10 tagacha, har biri 50 MB gacha — sozlanadi).
-2. `upload.validate_pdf()` har bir faylni tekshiradi:
+1. Foydalanuvçi bir yoki bir neçta PDF tanlaydi (bir martada 10 tagaça, har biri 50 MB gaça — sozlanadi).
+2. `upload.validate_pdf()` har bir faylni tekşiradi:
    - kengaytma `.pdf`;
    - brauzer yuborgan MIME turi PDF turlaridan biri;
-   - faylning birinchi 1024 baytida `%PDF-` imzosi bor (MIME'ga ishonib qolmaslik uchun);
-   - hajm chegarasi;
-   - PyMuPDF faylni ocha oladi, parol yo'q, sahifalar soni 0 dan katta va chegaradan oshmaydi;
-   - SHA-256 hisoblanadi va bazada shunday fayl bor-yo'qligi tekshiriladi.
-3. Fayl diskka tasodifiy nom bilan (`documents/<uuid>.pdf`) yoziladi — foydalanuvchi bergan nom diskda ishlatilmaydi, shuning uchun path traversal imkonsiz. Asl nom faqat ko'rsatish uchun bazada saqlanadi.
-4. `Document` yozuvi `pending` holatida yaratiladi. Agar yozuvni saqlashda xato bo'lsa, fayl darhol o'chiriladi (bazasiz fayl qolmaydi).
-5. Sahifa yangilanadi; jadval HTMX orqali har 2 soniyada yangilanib turadi (faqat qayta ishlanayotgan hujjat bo'lsa).
+   - faylning birinçi 1024 baytida `%PDF-` imzosi bor (MIME'ga işonib qolmaslik uçun);
+   - hajm çegarasi;
+   - PyMuPDF faylni oça oladi, parol yöq, sahifalar soni 0 dan katta va çegaradan oşmaydi;
+   - SHA-256 hisoblanadi va bazada şunday fayl bor-yöqligi tekşiriladi.
+3. Fayl diskka tasodifiy nom bilan (`documents/<uuid>.pdf`) yoziladi — foydalanuvçi bergan nom diskda işlatilmaydi, şuning uçun path traversal imkonsiz. Asl nom faqat körsatiş uçun bazada saqlanadi.
+4. `Document` yozuvi `pending` holatida yaratiladi. Agar yozuvni saqlaşda xato bölsa, fayl darhol öçiriladi (bazasiz fayl qolmaydi).
+5. Sahifa yangilanadi; jadval HTMX orqali har 2 soniyada yangilanib turadi (faqat qayta işlanayotgan hujjat bölsa).
 
-## 6. Indekslash oqimi
+## 6. Indekslaş oqimi
 
 ```mermaid
 sequenceDiagram
@@ -135,21 +136,22 @@ sequenceDiagram
     participant M as e5 modeli
     Wk->>DB: SELECT ... WHERE status='pending' FOR UPDATE SKIP LOCKED
     Wk->>DB: status = extracting
-    Wk->>FS: PDF'ni o'qish
-    Wk->>Wk: sahifalar matni, tozalash, chunking
+    Wk->>FS: PDF'ni öqiş
+    Wk->>Wk: sahifalar matni, tozalaş, chunking, parçalar gaplari
     Wk->>DB: status = indexing
-    loop har 16 ta parcha
+    loop har 16 ta matn (parçalar + takrorlanmas gaplar)
         Wk->>M: "passage: ..." embedding
         Wk->>DB: progress = N%
     end
-    Wk->>DB: BEGIN; eski parchalarni o'chirish; yangilarini bulk INSERT; status = ready; COMMIT
+    Wk->>DB: BEGIN; eski parçalarni öçiriş; yangilarini bulk INSERT; status = ready; COMMIT
 ```
 
-- Navbat alohida servis emas, `documents` jadvalining o'zi. `SELECT ... FOR UPDATE SKIP LOCKED` ikki worker bitta hujjatni olmasligini kafolatlaydi.
-- Parchalar va vektorlar bitta tranzaksiyada almashtiriladi: qidiruv hech qachon yarim indekslangan hujjatni ko'rmaydi.
-- Holat yangilanishlari `UPDATE ... WHERE id = ...` orqali bajariladi (`save()` emas). Shu sababli indekslash paytida o'chirilgan hujjat qayta "tirilib" qolmaydi; worker buni sezib, ishni to'xtatadi.
-- Worker qayta ishga tushganda `extracting`/`indexing` holatida qolib ketgan hujjatlarni (masalan, server o'chib qolgan bo'lsa) yana `pending` ga qaytaradi.
-- Xatolik hujjat darajasida ushlanadi: worker to'xtamaydi, hujjat `failed` holatiga o'tadi va sabab yoziladi.
+- Navbat alohida servis emas, `documents` jadvalining özi. `SELECT ... FOR UPDATE SKIP LOCKED` ikki worker bitta hujjatni olmasligini kafolatlaydi.
+- Parçalar va vektorlar bitta tranzaksiyada almaştiriladi: qidiruv heç qaçon yarim indekslangan hujjatni körmaydi.
+- Holat yangilanişlari `UPDATE ... WHERE id = ...` orqali bajariladi (`save()` emas). Şu sababli indekslaş paytida öçirilgan hujjat qayta "tirilib" qolmaydi; worker buni sezib, işni töxtatadi.
+- Worker qayta işga tuşganda `extracting`/`indexing` holatida qolib ketgan hujjatlarni (masalan, server öçib qolgan bölsa) yana `pending` ga qaytaradi.
+- Worker işga tuşganda boşqa model bilan indekslangan `ready` hujjatlarni ham navbatga qöyadi (`embedding_model` joriy `model_id` ga teng emas): model almaşsa, vektorlar avtomatik yangilanadi.
+- Xatolik hujjat darajasida uşlanadi: worker töxtamaydi, hujjat `failed` holatiga ötadi va sabab yoziladi.
 
 ## 7. Qidiruv oqimi
 
@@ -160,32 +162,36 @@ sequenceDiagram
     participant S as semantic_search
     participant M as e5 modeli
     participant DB as PostgreSQL
-    B->>V: GET /?q=ish haqi qanday hisoblanadi (HTMX)
+    B->>V: GET /?q=iş haqi qanday hisoblanadi (HTMX)
     V->>S: semantic_search(q)
-    S->>S: so'rovni tekshirish va normallashtirish
-    S->>M: "query: ish haqi qanday hisoblanadi"
-    M-->>S: 384 o'lchamli normallangan vektor (keshlanadi)
+    S->>S: sörovni tekşiriş va normallaştiriş
+    S->>M: "query: iş haqi qanday hisoblanadi"
+    M-->>S: 384 ölçamli normallangan vektor (keşlanadi)
     S->>DB: ORDER BY embedding <=> :q LIMIT 60 (faqat status='ready')
-    DB-->>S: nomzodlar (masofa bo'yicha tartiblangan)
-    S->>S: bitta sahifaning takroriy parchalarini birlashtirish, top 10
-    S->>M: natijalardagi gaplar embedding'i (eng mos gapni belgilash)
-    S-->>V: natijalar + o'xshashlik foizi
+    DB-->>S: nomzodlar (masofa böyiça tartiblangan)
+    S->>S: bitta sahifaning takroriy parçalarini birlaştiriş, top 10
+    S->>DB: 10 ta natijaning saqlangan gap vektorlari
+    S->>S: gap vektorlari · q, eng mos gapni belgilaş (model çaqirilmaydi)
+    S-->>V: natijalar + öxşaşlik foizi
     V-->>B: faqat natijalar bloki (HTML fragment)
 ```
 
-Batafsil algoritm va o'xshashlik foizining matematikasi: [SEARCH_ALGORITHM.md](SEARCH_ALGORITHM.md).
+Batafsil algoritm va öxşaşlik foizining matematikasi: [SEARCH_ALGORITHM.md](SEARCH_ALGORITHM.md).
 
-## 8. Modelni yuklash va resurslar
+## 8. Modelni yuklaş va resurslar
 
-- Model har bir jarayonda **bir marta** (birinchi murojaatda, ip-xavfsiz tarzda) yuklanadi va keyin xotirada qoladi. `web` jarayonida Gunicorn worker'i ishga tushganda (`post_worker_init`) model oldindan yuklab qo'yiladi, shuning uchun birinchi foydalanuvchi kutib qolmaydi.
-- Model fayllari `hf_cache` volume'ida saqlanadi: internet faqat birinchi ishga tushishda kerak.
-- So'rov embedding'lari LRU keshda (256 ta) saqlanadi: takroriy so'rov modelga qayta murojaat qilmaydi.
+- Model ONNX Runtime'da işlaydi (PyTorch yöq), tokenlaş SentencePiece bilan. Bitta jarayon model bilan ~0.6 GB RAM oladi ([PERFORMANCE.md](PERFORMANCE.md)).
+- Model har bir jarayonda **bir marta** (birinçi murojaatda, ip-xavfsiz tarzda) yuklanadi va keyin xotirada qoladi. `web` jarayonida Gunicorn worker'i işga tuşganda (`post_worker_init`) model oldindan yuklab qöyiladi, şuning uçun birinçi foydalanuvçi kutib qolmaydi.
+- Model fayllari `hf_cache` volume'ida saqlanadi: internet faqat birinçi işga tuşişda kerak.
+- Sörov embedding'lari LRU keşda (256 ta) saqlanadi: takroriy sörov modelga qayta murojaat qilmaydi.
+- Qidiruvda model faqat sörov uçun çaqiriladi: natijalardagi gaplar vektorlari indekslaş vaqtida hisoblab qöyilgan.
+- ONNX Runtime telemetriyasi öçirilgan (`ORT_DISABLE_TELEMETRY=1`): ilova özi taşqi serverlarga murojaat qilmaydi.
 
 ## 9. Xavfsizlik
 
-- Barcha o'zgartiruvchi amallar (yuklash, o'chirish, qayta indekslash) faqat `POST` va CSRF token bilan ishlaydi; HTMX so'rovlari ham `X-CSRFToken` sarlavhasini yuboradi.
-- PDF fayllar `MEDIA_URL` orqali ochiq berilmaydi. Ular `/hujjatlar/<id>/pdf/` view'i orqali faqat bazadagi `id` bo'yicha qaytariladi — ixtiyoriy fayl yo'lini so'rash imkoni yo'q.
-- `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` sarlavhalari yoqilgan; HTTPS ortida `DJANGO_HTTPS=1` bilan cookie'lar `Secure` bo'ladi.
-- Konteyner ichida ilova root bo'lmagan `app` foydalanuvchisi nomidan ishlaydi.
-- Production rejimida Django faqat Caddy orqali ochiq: TLS, HTTP → HTTPS yo'naltirish va so'rov hajmi chegarasi Caddy'da. `.env` fayli `make` tomonidan `600` huquqlari bilan yaratiladi, maxfiy kalit va baza paroli tasodifiy generatsiya qilinadi.
-- Shablonlarda Django avtomatik escaping yoqilgan; PDF'dan olingan matn hech qachon `safe` sifatida chiqarilmaydi.
+- Barça özgartiruvçi amallar (yuklaş, öçiriş, qayta indekslaş) faqat `POST` va CSRF token bilan işlaydi; HTMX sörovlari ham `X-CSRFToken` sarlavhasini yuboradi.
+- PDF fayllar `MEDIA_URL` orqali oçiq berilmaydi. Ular `/hujjatlar/<id>/pdf/` view'i orqali faqat bazadagi `id` böyiça qaytariladi — ixtiyoriy fayl yölini söraş imkoni yöq.
+- `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` sarlavhalari yoqilgan; HTTPS ortida `DJANGO_HTTPS=1` bilan cookie'lar `Secure` böladi.
+- Konteyner içida ilova root bölmagan `app` foydalanuvçisi nomidan işlaydi.
+- Production rejimida Django faqat Caddy orqali oçiq: TLS, HTTP → HTTPS yönaltiriş va sörov hajmi çegarasi Caddy'da. `.env` fayli `make` tomonidan `600` huquqlari bilan yaratiladi, maxfiy kalit va baza paroli tasodifiy generatsiya qilinadi.
+- Şablonlarda Django avtomatik escaping yoqilgan; PDF'dan olingan matn heç qaçon `safe` sifatida çiqarilmaydi.
