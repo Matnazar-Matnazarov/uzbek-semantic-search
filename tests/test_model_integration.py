@@ -1,6 +1,6 @@
 """Integration tests with the real multilingual-e5 model.
 
-They download/load ~470 MB and are therefore opt-in:
+They download (once) and load the ONNX model and are therefore opt-in:
 
     RUN_MODEL_TESTS=1 pytest -m model
 """
@@ -37,8 +37,14 @@ GEOGRAPHY = "Amudaryo Orol dengiziga quyiladigan eng yirik daryolardan biri hiso
 
 @pytest.fixture(scope="module")
 def embedder() -> EmbeddingService:
-    pytest.importorskip("sentence_transformers")
-    return EmbeddingService(model_name=settings.EMBEDDING_MODEL, dimension=384, device="cpu")
+    pytest.importorskip("onnxruntime")
+    return EmbeddingService(
+        model_name=settings.EMBEDDING_MODEL,
+        dimension=384,
+        model_file=settings.EMBEDDING_ONNX_FILE,
+        tokenizer_file=settings.EMBEDDING_TOKENIZER_FILE,
+        revision=settings.EMBEDDING_MODEL_REVISION,
+    )
 
 
 def test_vectors_have_expected_dimension_and_unit_norm(embedder):
@@ -65,6 +71,12 @@ def test_cyrillic_query_matches_latin_passage(embedder):
     passages = embedder.embed_passages([SALARY, INFLATION, GEOGRAPHY])
     query = embedder.embed_query("иш ҳақи қандай ҳисобланади")
     assert int(np.argmax(passages @ query)) == 0
+
+
+def test_reformed_alphabet_query_gets_the_classic_vector(embedder):
+    classic = embedder.embed_query("o'zbek tilida ish haqi qanday hisoblanadi")
+    reformed = embedder.embed_query("özbek tilida iş haqi qanday hisoblanadi")
+    np.testing.assert_array_equal(classic, reformed)
 
 
 def test_tokenizer_counts_are_positive_and_bounded(embedder):

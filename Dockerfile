@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 # ---------------------------------------------------------------------------
-# Runtime image: Python 3.12 + CPU-only PyTorch + the Django application.
+# Runtime image: Python 3.12 + ONNX Runtime (CPU) + the Django application.
 # ---------------------------------------------------------------------------
 FROM python:3.12-slim-bookworm AS app
 
@@ -13,6 +13,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_HTTP_TIMEOUT=300 \
     PATH="/opt/venv/bin:$PATH" \
     HF_HOME=/data/hf-cache \
+    ORT_DISABLE_TELEMETRY=1 \
     MEDIA_ROOT=/data/media
 
 COPY --from=ghcr.io/astral-sh/uv:0.9.24 /uv /usr/local/bin/uv

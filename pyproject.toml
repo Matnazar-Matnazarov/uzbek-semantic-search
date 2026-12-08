@@ -1,7 +1,7 @@
 [project]
 name = "uzbek-semantic-search"
 version = "1.0.0"
-description = "Self-hosted semantic search over Uzbek PDF documents (Django + pgvector + multilingual-e5)."
+description = "Self-hosted semantic search over Uzbek PDF documents (Django + pgvector + multilingual-e5 on ONNX Runtime)."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12,<3.14"
@@ -10,8 +10,9 @@ dependencies = [
     "psycopg[binary]>=3.2,<4",
     "pgvector>=0.4,<0.5",
     "pymupdf>=1.26,<2",
-    "sentence-transformers>=5.1,<6",
-    "torch>=2.8,<3",
+    "onnxruntime>=1.20,<2",
+    "sentencepiece>=0.2,<0.3",
+    "huggingface-hub>=0.30,<3",
     "numpy>=2.0,<3",
     "gunicorn>=23,<24",
     "whitenoise>=6.9,<7",
@@ -23,15 +24,6 @@ dev = [
     "pytest-django>=4.11,<5",
     "ruff>=0.13,<1",
 ]
-
-# CPU-only PyTorch wheels: ~5x smaller than the default CUDA build.
-[[tool.uv.index]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
-explicit = true
-
-[tool.uv.sources]
-torch = { index = "pytorch-cpu" }
 
 [tool.uv]
 package = false

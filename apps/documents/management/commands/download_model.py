@@ -1,4 +1,4 @@
-"""Download (if needed) and load the embedding model once, so later starts are fast."""
+"""Download (if needed) the ONNX model and tokenizer, load them once and run a test query."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ class Command(BaseCommand):
         vector = embedder.embed_query("ish haqi qanday hisoblanadi")
         self.stdout.write(
             self.style.SUCCESS(
-                f"Model {embedder.model_name} is ready: dimension={vector.shape[0]}, "
+                f"Model {embedder.model_id} is ready: dimension={vector.shape[0]}, "
                 f"took {time.perf_counter() - started:.1f}s"
             )
         )

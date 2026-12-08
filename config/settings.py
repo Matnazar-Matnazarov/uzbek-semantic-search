@@ -15,7 +15,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 def env_str(name: str, default: str = "") -> str:
-    return os.environ.get(name, default).strip()
+    """Value of an environment variable; unset or empty means ``default``."""
+    return os.environ.get(name, "").strip() or default
 
 
 def env_bool(name: str, default: bool = False) -> bool:
@@ -169,11 +170,21 @@ FILE_UPLOAD_PERMISSIONS = 0o640
 EMBEDDING_MODEL = env_str("EMBEDDING_MODEL", "intfloat/multilingual-e5-small")
 # Must match the vector column dimension in apps/documents/migrations.
 EMBEDDING_DIMENSION = 384
-EMBEDDING_DEVICE = env_str("EMBEDDING_DEVICE", "auto")  # auto | cpu | cuda
+# The ONNX export published in the model repository, run with ONNX Runtime (no PyTorch).
+# Default: full precision, same vectors as the PyTorch model. The int8-quantised copy
+# "onnx/model_qint8_avx512_vnni.onnx" needs ~330 MB less RAM and indexes ~1.5x faster,
+# but ranked worse on our evaluation (docs/PERFORMANCE.md).
+EMBEDDING_ONNX_FILE = env_str("EMBEDDING_ONNX_FILE", "onnx/model.onnx")
+# SentencePiece file of the model (XLM-RoBERTa vocabulary).
+EMBEDDING_TOKENIZER_FILE = env_str("EMBEDDING_TOKENIZER_FILE", "sentencepiece.bpe.model")
+# Pinned commit of the model repository: the same files are downloaded on every server.
+EMBEDDING_MODEL_REVISION = env_str(
+    "EMBEDDING_MODEL_REVISION", "614241f622f53c4eeff9890bdc4f31cfecc418b3"
+)
 EMBEDDING_BATCH_SIZE = env_int("EMBEDDING_BATCH_SIZE", 16)
 EMBEDDING_QUERY_PREFIX = "query: "
 EMBEDDING_PASSAGE_PREFIX = "passage: "
-TORCH_NUM_THREADS = env_int("TORCH_NUM_THREADS", 0)  # 0 = let PyTorch decide
+EMBEDDING_THREADS = env_int("EMBEDDING_THREADS", 0)  # 0 = ONNX Runtime default (all cores)
 HF_HOME = env_str("HF_HOME", str(Path.home() / ".cache" / "huggingface"))
 
 CHUNK_MAX_TOKENS = env_int("CHUNK_MAX_TOKENS", 256)
@@ -225,6 +236,5 @@ LOGGING = {
     "loggers": {
         "django": {"handlers": ["console"], "level": "INFO", "propagate": False},
         "httpx": {"level": "WARNING"},
-        "sentence_transformers": {"level": "WARNING"},
     },
 }
